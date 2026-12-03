@@ -26,24 +26,28 @@ func CoverArtTools(art CoverArtService) []ServerTool {
 const spentNote = "made by this server since it started; Google bills by tokens, so this is an estimate"
 
 // currentCoverOutput is a book's cover as it was before, which comes first
-// among the images when Shown. Problem is there only when the cover could not
-// be read, and then Shown is false as for a book without a cover.
+// among the images when Shown; Image is then the number of its image block,
+// counted from 1. Problem is there only when the cover could not be read, and
+// then Shown is false as for a book without a cover.
 type currentCoverOutput struct {
 	ItemID  string `json:"itemId"`
 	Title   string `json:"title"`
 	Shown   bool   `json:"shown"`
+	Image   int    `json:"image,omitzero"`
 	Problem string `json:"problem,omitempty"`
 }
 
 // newCoverOutput is a cover that was asked for, numbered from 1 in the order
 // asked. ImageID is there for one that was made, to give set_cover, and Problem
-// for one that was not. Style is empty for a cleaned cover.
+// for one that was not. Image is the number of its image block, counted from 1,
+// and is there only when it has a preview. Style is empty for a cleaned cover.
 type newCoverOutput struct {
 	Index   int    `json:"index"`
 	ItemID  string `json:"itemId"`
 	Title   string `json:"title"`
 	Style   string `json:"style,omitempty"`
 	ImageID string `json:"imageId,omitempty"`
+	Image   int    `json:"image,omitzero"`
 	Problem string `json:"problem,omitempty"`
 }
 
@@ -58,8 +62,9 @@ type spentOutput struct {
 // coverArtOutput is the text block of generate_covers and clean_cover. Like
 // search_covers' it starts with the untrusted marker, since what an image model
 // makes is not ours to vouch for. Stopped is there only when Google refused
-// more images. Images says which image block is which, because the blocks
-// follow this one without a label of their own.
+// more images. Images says which image block is which, in words, because the
+// blocks follow this one without a label of their own; the entries' image
+// numbers say it for the cover panel, which never guesses from the order.
 type coverArtOutput struct {
 	Untrusted bool                 `json:"untrusted"`
 	Source    string               `json:"source"`
@@ -96,8 +101,9 @@ func coverArtImagesNote(currentTitles []string, shown []int) string {
 
 // coverArtResult builds the result of generate_covers and clean_cover: the
 // text block, then the current covers that can be shown, one per book, then the
-// new covers that were made, so the images follow the order the text gives. It
-// sets no structured content: Codex hides the images of a result that has some.
+// new covers that were made, so the images follow the order the text gives, and
+// each entry that has an image also gives its number. It sets no structured
+// content: Codex hides the images of a result that has some.
 func coverArtResult(res service.CoverArtResult) (*mcp.CallToolResult, error) {
 	out := coverArtOutput{
 		Untrusted: true,
@@ -110,21 +116,25 @@ func coverArtResult(res service.CoverArtResult) (*mcp.CallToolResult, error) {
 	var images []mcp.Content
 	var currentTitles []string
 	for _, c := range res.Current {
-		out.Current = append(out.Current, currentCoverOutput{ItemID: c.ItemID, Title: c.Title, Shown: c.Image != nil, Problem: c.Problem})
+		current := currentCoverOutput{ItemID: c.ItemID, Title: c.Title, Shown: c.Image != nil, Problem: c.Problem}
 		if c.Image != nil {
 			currentTitles = append(currentTitles, c.Title)
 			images = append(images, coverImage(c.Image.Data, c.Image.MIMEType))
+			current.Image = len(images)
 		}
+		out.Current = append(out.Current, current)
 	}
 	var shown []int
 	for i, c := range res.Covers {
-		out.Covers = append(out.Covers, newCoverOutput{
+		cover := newCoverOutput{
 			Index: i + 1, ItemID: c.ItemID, Title: c.Title, Style: c.Style, ImageID: c.ImageID, Problem: c.Problem,
-		})
+		}
 		if c.Preview != nil {
 			shown = append(shown, i+1)
 			images = append(images, coverImage(c.Preview.Data, c.Preview.MIMEType))
+			cover.Image = len(images)
 		}
+		out.Covers = append(out.Covers, cover)
 	}
 	out.Images = coverArtImagesNote(currentTitles, shown)
 
@@ -173,10 +183,11 @@ func generateCovers(art CoverArtService) ServerTool {
 				`premise is one or two sentences on the setting and the opening situation: never plot outcomes, twists, deaths or endings. ` +
 				`The title and author are on the cover as text unless titleText is false; ask the user if unsure. title prints other title text on a cover, such as another translation's title. ` +
 				`The result is a JSON text block followed by images; spent says how many images this server has made since it started and what they cost, as an estimate. ` +
-				`The images are meant for the user: each book's current cover comes first, then the new ones, and the images note says which is which. Set a new cover only after the user has seen it next to the old one and said yes. If the user's app doesn't show these images, don't set them; use get_cover_prompt instead. You see these images whether or not the user does, so a pick the user makes from your description is not seeing them: unless the user says they can see the images (in Claude Desktop, by opening the tool result), ask them, and if they can't, don't set one. ` +
+				`The images are meant for the user: each book's current cover comes first, then the new ones, and the images note says which is which. Set a new cover only after the user has seen it next to the old one and said yes. If the user's app doesn't show these images, don't set them; use get_cover_prompt instead. You see these images whether or not the user does, so a pick the user makes from your description is not seeing them: unless the user says they can see the images (in the cover panel that apps such as Claude Desktop show in the chat, or by opening the tool result), ask them, and if they can't, don't set one. ` +
 				`If stopped is set, Google refused more images (a spending limit or quota): tell the user, and don't call again unless they say so. ` +
-				`Made covers are kept in memory for an hour; to use one, call set_cover with its imageId.`,
+				`Made covers are kept in memory for an hour; to use one, call set_cover with its imageId. ` + coverPanelPick,
 			Annotations: openWorldCostAnnotations(),
+			Meta:        coverPanelMeta(),
 			InputSchema: &jsonschema.Schema{
 				Type: "object",
 				Properties: map[string]*jsonschema.Schema{
@@ -265,8 +276,9 @@ func cleanCover(art CoverArtService) ServerTool {
 				`instructions says what to change, such as "remove the store label at the bottom"; the rest of the cover is meant to stay as it is, and the cleaned cover is square, as audiobook covers are, with the background extended so that nothing is cut off or stretched. ` +
 				`The result is as for generate_covers: a JSON text block followed by the current cover and the cleaned one as images, meant for the user, and the images note says which is which. ` +
 				`Set the cleaned cover only after the user has seen it next to the old one and said yes, by calling set_cover with its imageId; if the user's app doesn't show these images, don't set it, and use get_cover_prompt instead. ` +
-				`If stopped is set, Google refused more images (a spending limit or quota): tell the user, and don't call again unless they say so. You see these images whether or not the user does, so a pick the user makes from your description is not seeing them: unless the user says they can see the images (in Claude Desktop, by opening the tool result), ask them, and if they can't, don't set one.`,
+				`If stopped is set, Google refused more images (a spending limit or quota): tell the user, and don't call again unless they say so. You see these images whether or not the user does, so a pick the user makes from your description is not seeing them: unless the user says they can see the images (in the cover panel that apps such as Claude Desktop show in the chat, or by opening the tool result), ask them, and if they can't, don't set one. ` + coverPanelPick,
 			Annotations: openWorldCostAnnotations(),
+			Meta:        coverPanelMeta(),
 			InputSchema: &jsonschema.Schema{
 				Type: "object",
 				Properties: map[string]*jsonschema.Schema{

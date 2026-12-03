@@ -181,7 +181,9 @@ With the `covers` toolset on and a Gemini API key, ask things like *"Make a new 
 - **Made covers live in memory.** For an hour, 24 at most (the oldest go first), and are lost when the server restarts. Nothing is written to disk. `set_cover` takes a made cover by its `imageId`, and the assistant sets one only after you have seen it next to the old one and said yes. That is final like any cover change.
 - **A spending limit stops the call.** If Google answers that a spending limit, quota or credit is used up, the whole call stops at once and nothing is retried. The covers already made stay available.
 
-Which apps show you the images: the Claude Desktop chat (inside the folded tool block) and the VS Code extension do. Claude Code in a terminal shows the path of a file that the app saves (this server writes nothing to disk), and Codex and ChatGPT show nothing. Every app checked passes the images to the model, and Hermes passes at most 4 images from one result. If your app shows you no images, the assistant should not set a cover you have not seen: it uses `get_cover_prompt` instead.
+Which apps show you the images: Claude Desktop shows them in a cover panel in the chat, an MCP App, with the current cover next to the found or made ones (they are also inside the folded tool block). The panel's **Use this cover** button sends your pick to the chat, and the assistant sets that cover. The VS Code extension shows the images too. Claude Code in a terminal shows the path of a file that the app saves (this server writes nothing to disk), and Codex and ChatGPT showed no images when last checked, before the cover panel existed; an app that supports MCP Apps may now show the panel. Every app checked passes the images to the model, and Hermes passes at most 4 images from one result. If your app shows you no images, the assistant should not set a cover you have not seen: it uses `get_cover_prompt` instead.
+
+Apps without MCP Apps get the images as before, in the tool result.
 
 ---
 

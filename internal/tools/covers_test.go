@@ -102,13 +102,14 @@ func TestSearchCovers_ContentOrder(t *testing.T) {
 	require.False(t, result.IsError, resultText(result))
 	require.Len(t, result.Content, 4, "one text block, then the current cover and candidates 1 and 3")
 	assertJSON(t, `{"untrusted":true,"source":"google","book":{"itemId":"li_1","title":"Holly","author":"Stephen King"},
-		"current":true,"candidates":[
-			{"index":1,"url":"https://img.example/1.jpg"},
+		"current":true,"currentImage":1,"candidates":[
+			{"index":1,"url":"https://img.example/1.jpg","image":2},
 			{"index":2,"url":"https://img.example/2.jpg","problem":"not an image"},
-			{"index":3,"url":"https://img.example/3.png"}],
+			{"index":3,"url":"https://img.example/3.png","image":3}],
 		"images":"image 1 is the current cover; then candidates 1 and 3 in that order"}`, result)
 	// The order of the keys matters too: the untrusted marker comes first.
-	assert.Equal(t, []string{"untrusted", "source", "book", "current", "candidates", "images"}, topLevelKeys(t, resultText(result)))
+	assert.Equal(t, []string{"untrusted", "source", "book", "current", "currentImage", "candidates", "images"}, topLevelKeys(t, resultText(result)))
+	assert.Equal(t, []string{"index", "url", "image"}, keysOfCandidate(t, resultText(result), 0))
 	assert.Equal(t, []string{"index", "url", "problem"}, keysOfCandidate(t, resultText(result), 1))
 
 	images := imageBlocks(t, result)
@@ -151,13 +152,75 @@ func TestSearchCovers_CurrentCoverThatCannotBeRead(t *testing.T) {
 	require.False(t, result.IsError, resultText(result))
 	assertJSON(t, `{"untrusted":true,"source":"google","book":{"itemId":"li_1","title":"Holly","author":"Stephen King"},
 		"current":false,"currentProblem":"the current cover could not be read (HTTP 500)","candidates":[
-			{"index":1,"url":"https://img.example/1.jpg"},
+			{"index":1,"url":"https://img.example/1.jpg","image":1},
 			{"index":2,"url":"https://img.example/2.jpg","problem":"not an image"},
-			{"index":3,"url":"https://img.example/3.png"}],
+			{"index":3,"url":"https://img.example/3.png","image":2}],
 		"images":"the current cover could not be read; the images are candidates 1 and 3 in that order"}`, result)
 	// currentProblem comes right after current.
 	assert.Equal(t, []string{"untrusted", "source", "book", "current", "currentProblem", "candidates", "images"}, topLevelKeys(t, resultText(result)))
 	assert.Len(t, imageBlocks(t, result), 2, "the candidates only: there is no current cover to show")
+}
+
+// imageNumber is an entry's image number, 0 where the field is left out.
+type imageNumber struct {
+	Image int `json:"image"`
+}
+
+// imageNumbers are the image numbers of a search_covers result: currentImage,
+// then each candidate's image.
+type imageNumbers struct {
+	CurrentImage int           `json:"currentImage"`
+	Candidates   []imageNumber `json:"candidates"`
+}
+
+// TestSearchCovers_ImageNumbers checks that every entry with an image names
+// its image block by number, counted from 1 among the image blocks, and that
+// the block it names is that entry's image; an entry without one has no number.
+func TestSearchCovers_ImageNumbers(t *testing.T) {
+	tests := []struct {
+		name       string
+		current    bool
+		wantNumber imageNumbers
+		wantData   []string // the image data each number names, in the order of wantNumber
+	}{
+		{"the current cover and a candidate that failed", true,
+			imageNumbers{CurrentImage: 1, Candidates: []imageNumber{{2}, {0}, {3}}},
+			[]string{"current", "one", "three"}},
+		{"no current cover", false,
+			imageNumbers{Candidates: []imageNumber{{1}, {0}, {2}}},
+			[]string{"one", "three"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			search := hollyCoverSearch()
+			if !tt.current {
+				search.Current = nil
+			}
+			svc := NewMockCoversService(t)
+			svc.EXPECT().Find(mock.Anything, "li_1", "google", "", "").Return(search, nil)
+
+			result := call(t, CoverTools(svc, nil), "search_covers", map[string]any{"itemId": "li_1"})
+
+			require.False(t, result.IsError, resultText(result))
+			var got imageNumbers
+			require.NoError(t, json.Unmarshal([]byte(resultText(result)), &got))
+			assert.Equal(t, tt.wantNumber, got)
+			assert.Equal(t, tt.current, strings.Contains(resultText(result), `"currentImage"`), "currentImage only with a current cover")
+			assert.NotContains(t, keysOfCandidate(t, resultText(result), 1), "image", "the candidate that failed has no number")
+
+			images := imageBlocks(t, result)
+			var named []string
+			if got.CurrentImage > 0 {
+				named = append(named, string(images[got.CurrentImage-1].Data))
+			}
+			for _, c := range got.Candidates {
+				if c.Image > 0 {
+					named = append(named, string(images[c.Image-1].Data))
+				}
+			}
+			assert.Equal(t, tt.wantData, named, "each number names the entry's own image")
+		})
+	}
 }
 
 func TestSearchCovers_NoCurrentProblemIsLeftOut(t *testing.T) {

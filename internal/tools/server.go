@@ -86,6 +86,13 @@ func NewServer(svcs Services, opts Options) *mcp.Server {
 	if opts.Instructions != "" {
 		instructions += "\n\n" + opts.Instructions
 	}
+	// Only tools, and the list never changes; the SDK would otherwise also
+	// advertise logging and tools.listChanged. With covers on there is one
+	// resource too, the cover panel, and that list never changes either.
+	capabilities := &mcp.ServerCapabilities{Tools: &mcp.ToolCapabilities{}}
+	if enabled[toolsetCovers] {
+		capabilities.Resources = &mcp.ResourceCapabilities{}
+	}
 	server := mcp.NewServer(
 		&mcp.Implementation{
 			Name:    "audiobookshelf-mcp-server",
@@ -93,9 +100,7 @@ func NewServer(svcs Services, opts Options) *mcp.Server {
 		},
 		&mcp.ServerOptions{
 			Instructions: instructions,
-			// Only tools, and the list never changes; the SDK would otherwise also
-			// advertise logging and tools.listChanged.
-			Capabilities: &mcp.ServerCapabilities{Tools: &mcp.ToolCapabilities{}},
+			Capabilities: capabilities,
 		},
 	)
 
@@ -103,6 +108,9 @@ func NewServer(svcs Services, opts Options) *mcp.Server {
 		if enabled[st.Toolset.ID] {
 			st.Register(server)
 		}
+	}
+	if enabled[toolsetCovers] {
+		addCoverPanel(server)
 	}
 	return server
 }

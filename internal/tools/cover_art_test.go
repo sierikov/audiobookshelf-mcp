@@ -191,7 +191,8 @@ func assertModelSchema(t *testing.T, model *jsonschema.Schema) {
 // sees the images: the model does either way, the user may not, so a pick made
 // from the model's description is not a pick made from the images.
 const seenBeforeSavedText = "You see these images whether or not the user does, so a pick the user makes from your description is not seeing them: " +
-	"unless the user says they can see the images (in Claude Desktop, by opening the tool result), ask them, and if they can't, don't set one."
+	"unless the user says they can see the images (in the cover panel that apps such as Claude Desktop show in the chat, or by opening the tool result), " +
+	"ask them, and if they can't, don't set one."
 
 func TestGenerateCovers_Description(t *testing.T) {
 	desc := artSchemaOf(t, "generate_covers").Description
@@ -216,6 +217,9 @@ func TestGenerateCovers_Description(t *testing.T) {
 	} {
 		assert.Contains(t, desc, want)
 	}
+	assert.NotContains(t, desc, "(in Claude Desktop, by opening the tool result)", "the panel is named too")
+	// The pick sent from the cover panel, at the end.
+	assert.True(t, strings.HasSuffix(desc, "to use one, call set_cover with its imageId. "+coverPanelPickText), desc)
 }
 
 func TestCleanCover_Description(t *testing.T) {
@@ -237,8 +241,9 @@ func TestCleanCover_Description(t *testing.T) {
 	assert.Contains(t, desc, "imageId")
 	assert.Contains(t, desc, "get_cover_prompt")
 	assert.Contains(t, desc, "If stopped is set")
-	// The same sentence as generate_covers, at the end.
-	assert.True(t, strings.HasSuffix(desc, "don't call again unless they say so. "+seenBeforeSavedText), desc)
+	// The same sentence as generate_covers, then the pick sent from the cover panel, at the end.
+	assert.True(t, strings.HasSuffix(desc, "don't call again unless they say so. "+seenBeforeSavedText+" "+coverPanelPickText), desc)
+	assert.NotContains(t, desc, "(in Claude Desktop, by opening the tool result)", "the panel is named too")
 }
 
 func TestGenerateCovers_PassesArguments(t *testing.T) {
@@ -330,9 +335,9 @@ func TestGenerateCovers_Result(t *testing.T) {
 	require.False(t, result.IsError, resultText(result))
 	require.Len(t, result.Content, 3, "the text block, then the current cover and the one new cover that was made")
 	assertJSON(t, `{"untrusted":true,"source":"gemini",
-		"current":[{"itemId":"li_1","title":"Holly","shown":true}],
+		"current":[{"itemId":"li_1","title":"Holly","shown":true,"image":1}],
 		"covers":[
-			{"index":1,"itemId":"li_1","title":"Holly","style":"moody watercolour","imageId":"gen_0123456789abcdef"},
+			{"index":1,"itemId":"li_1","title":"Holly","style":"moody watercolour","imageId":"gen_0123456789abcdef","image":2},
 			{"index":2,"itemId":"li_1","title":"Holly","style":"pop art","problem":"Google would not make this image (IMAGE_SAFETY)"}],
 		"spent":{"images":1,"estimatedUSD":"0.04","note":"`+spentNoteText+`"},
 		"images":"image 1 is the current cover of Holly; then new cover 1"}`, result)
@@ -366,8 +371,8 @@ func TestGenerateCovers_ResultKeysOfEachEntry(t *testing.T) {
 		Spent   json.RawMessage   `json:"spent"`
 	}
 	require.NoError(t, json.Unmarshal([]byte(resultText(result)), &out))
-	assert.Equal(t, []string{"itemId", "title", "shown"}, topLevelKeys(t, string(out.Current[0])))
-	assert.Equal(t, []string{"index", "itemId", "title", "style", "imageId"}, topLevelKeys(t, string(out.Covers[0])))
+	assert.Equal(t, []string{"itemId", "title", "shown", "image"}, topLevelKeys(t, string(out.Current[0])))
+	assert.Equal(t, []string{"index", "itemId", "title", "style", "imageId", "image"}, topLevelKeys(t, string(out.Covers[0])))
 	assert.Equal(t, []string{"index", "itemId", "title", "style", "problem"}, topLevelKeys(t, string(out.Covers[1])))
 	assert.Equal(t, []string{"images", "estimatedUSD", "note"}, topLevelKeys(t, string(out.Spent)))
 }
@@ -384,9 +389,9 @@ func TestGenerateCovers_Stopped(t *testing.T) {
 
 	assert.False(t, result.IsError, "a stopped call is a result, not an error: the covers made are in it")
 	assertJSON(t, `{"untrusted":true,"source":"gemini",
-		"current":[{"itemId":"li_1","title":"Holly","shown":true}],
+		"current":[{"itemId":"li_1","title":"Holly","shown":true,"image":1}],
 		"covers":[
-			{"index":1,"itemId":"li_1","title":"Holly","style":"moody watercolour","imageId":"gen_0123456789abcdef"},
+			{"index":1,"itemId":"li_1","title":"Holly","style":"moody watercolour","imageId":"gen_0123456789abcdef","image":2},
 			{"index":2,"itemId":"li_1","title":"Holly","style":"pop art","problem":"not made: the call stopped"}],
 		"stopped":"`+stopped+`",
 		"spent":{"images":1,"estimatedUSD":"0.04","note":"`+spentNoteText+`"},
@@ -406,7 +411,7 @@ func TestGenerateCovers_CurrentCoverThatIsNotShown(t *testing.T) {
 	assertJSON(t, `{"untrusted":true,"source":"gemini",
 		"current":[{"itemId":"li_1","title":"Holly","shown":false,"problem":"the current cover could not be read (HTTP 500)"}],
 		"covers":[
-			{"index":1,"itemId":"li_1","title":"Holly","style":"moody watercolour","imageId":"gen_0123456789abcdef"},
+			{"index":1,"itemId":"li_1","title":"Holly","style":"moody watercolour","imageId":"gen_0123456789abcdef","image":1},
 			{"index":2,"itemId":"li_1","title":"Holly","style":"pop art","problem":"Google would not make this image (IMAGE_SAFETY)"}],
 		"spent":{"images":1,"estimatedUSD":"0.04","note":"`+spentNoteText+`"},
 		"images":"no current cover is shown; the image is new cover 1"}`, result)
@@ -424,6 +429,82 @@ func TestGenerateCovers_BookWithoutCover(t *testing.T) {
 	result := call(t, CoverArtTools(art), "generate_covers", generateArgs())
 
 	assert.Contains(t, resultText(result), `"current":[{"itemId":"li_1","title":"Holly","shown":false}]`, "no problem for a book without a cover")
+}
+
+// madeImageNumbers are the image numbers of a generate_covers or clean_cover
+// result: each current cover's image, then each new cover's.
+type madeImageNumbers struct {
+	Current []imageNumber `json:"current"`
+	Covers  []imageNumber `json:"covers"`
+}
+
+// TestGenerateCovers_ImageNumbers checks that every current cover shown and
+// every new cover with a preview names its image block by number, counted from
+// 1 among the image blocks, and that the block it names is that entry's image.
+func TestGenerateCovers_ImageNumbers(t *testing.T) {
+	image := func(data string) *abs.Image { return &abs.Image{Data: []byte(data), MIMEType: "image/png"} }
+	tests := []struct {
+		name     string
+		res      service.CoverArtResult
+		want     madeImageNumbers
+		wantData []string // the image data each number names, current covers first
+	}{
+		{"a series with one current cover not shown", service.CoverArtResult{
+			Current: []service.CurrentCover{
+				{ItemID: "li_1", Title: "Holly", Problem: "the current cover could not be read (HTTP 500)"},
+				{ItemID: "li_2", Title: "If It Bleeds", Image: image("bleeds now")},
+			},
+			Covers: []service.NewCover{
+				{ItemID: "li_1", Title: "Holly", Style: "noir", ImageID: "gen_1", Preview: image("holly made")},
+				{ItemID: "li_2", Title: "If It Bleeds", Style: "noir", ImageID: "gen_2", Preview: image("bleeds made")},
+			},
+		}, madeImageNumbers{Current: []imageNumber{{0}, {1}}, Covers: []imageNumber{{2}, {3}}},
+			[]string{"bleeds now", "holly made", "bleeds made"}},
+		{"a made cover without a preview", service.CoverArtResult{
+			Current: []service.CurrentCover{{ItemID: "li_1", Title: "Holly", Image: image("holly now")}},
+			Covers: []service.NewCover{
+				{ItemID: "li_1", Title: "Holly", Style: "noir", Problem: "too large to preview"},
+				{ItemID: "li_1", Title: "Holly", Style: "pop art", ImageID: "gen_2", Preview: image("pop art")},
+			},
+		}, madeImageNumbers{Current: []imageNumber{{1}}, Covers: []imageNumber{{0}, {2}}},
+			[]string{"holly now", "pop art"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			art := NewMockCoverArtService(t)
+			art.EXPECT().Generate(mock.Anything, mock.Anything).Return(tt.res, nil)
+
+			result := call(t, CoverArtTools(art), "generate_covers", generateArgs())
+
+			require.False(t, result.IsError, resultText(result))
+			var got madeImageNumbers
+			require.NoError(t, json.Unmarshal([]byte(resultText(result)), &got))
+			assert.Equal(t, tt.want, got)
+
+			images := imageBlocks(t, result)
+			var named []string
+			for _, entry := range append(got.Current, got.Covers...) {
+				if entry.Image > 0 {
+					named = append(named, string(images[entry.Image-1].Data))
+				}
+			}
+			assert.Equal(t, tt.wantData, named, "each number names the entry's own image")
+			assert.Len(t, images, len(tt.wantData), "every image is named once")
+		})
+	}
+
+	t.Run("an entry without an image has no image key", func(t *testing.T) {
+		art := NewMockCoverArtService(t)
+		art.EXPECT().Generate(mock.Anything, mock.Anything).Return(tests[1].res, nil)
+
+		result := call(t, CoverArtTools(art), "generate_covers", generateArgs())
+
+		var out struct {
+			Covers []json.RawMessage `json:"covers"`
+		}
+		require.NoError(t, json.Unmarshal([]byte(resultText(result)), &out))
+		assert.Equal(t, []string{"index", "itemId", "title", "style", "problem"}, topLevelKeys(t, string(out.Covers[0])))
+	})
 }
 
 func TestGenerateCovers_ImagesNote(t *testing.T) {
@@ -576,8 +657,8 @@ func TestCleanCover_Result(t *testing.T) {
 
 	require.False(t, result.IsError, resultText(result))
 	assertJSON(t, `{"untrusted":true,"source":"gemini",
-		"current":[{"itemId":"li_1","title":"Holly","shown":true}],
-		"covers":[{"index":1,"itemId":"li_1","title":"Holly","imageId":"gen_0123456789abcdef"}],
+		"current":[{"itemId":"li_1","title":"Holly","shown":true,"image":1}],
+		"covers":[{"index":1,"itemId":"li_1","title":"Holly","imageId":"gen_0123456789abcdef","image":2}],
 		"spent":{"images":3,"estimatedUSD":"0.11","note":"`+spentNoteText+`"},
 		"images":"image 1 is the current cover of Holly; then new cover 1"}`, result)
 	assert.NotContains(t, resultText(result), `"style"`, "a cleaned cover has no style")

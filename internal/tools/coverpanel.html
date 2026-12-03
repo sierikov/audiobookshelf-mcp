@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cover panel</title>
+<style>
+  /*
+    The cover panel of audiobookshelf-mcp, an MCP App. It runs in the host's
+    sandbox, whose default policy allows inline script and style and data:
+    images only, so everything is in this one file and it loads nothing.
+    Colours, fonts and radii come from the host's style variables when it
+    gives them; the --fb-* values are the fallbacks, light or dark by the
+    host's theme or, without one, by prefers-color-scheme.
+  */
+  :root {
+    color-scheme: light dark;
+    --fb-bg: #ffffff;
+    --fb-bg-card: #f5f4f0;
+    --fb-bg-frame: #e8e6e0;
+    --fb-text: #1f1e1b;
+    --fb-text-muted: #5e5b54;
+    --fb-text-danger: #b3261e;
+    --fb-text-warning: #8a5300;
+    --fb-border: #dad7cf;
+    --fb-button-bg: #1f1e1b;
+    --fb-button-text: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --fb-bg: #262624;
+      --fb-bg-card: #30302e;
+      --fb-bg-frame: #1f1e1d;
+      --fb-text: #f2f1ed;
+      --fb-text-muted: #b5b2aa;
+      --fb-text-danger: #f2a49e;
+      --fb-text-warning: #f0c36d;
+      --fb-border: #4a4945;
+      --fb-button-bg: #f2f1ed;
+      --fb-button-text: #1f1e1b;
+    }
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --fb-bg: #262624;
+    --fb-bg-card: #30302e;
+    --fb-bg-frame: #1f1e1d;
+    --fb-text: #f2f1ed;
+    --fb-text-muted: #b5b2aa;
+    --fb-text-danger: #f2a49e;
+    --fb-text-warning: #f0c36d;
+    --fb-border: #4a4945;
+    --fb-button-bg: #f2f1ed;
+    --fb-button-text: #1f1e1b;
+  }
+  :root {
+    --cp-bg: var(--color-background-primary, var(--fb-bg));
+    --cp-bg-card: var(--color-background-secondary, var(--fb-bg-card));
+    --cp-bg-frame: var(--color-background-tertiary, var(--fb-bg-frame));
+    --cp-text: var(--color-text-primary, var(--fb-text));
+    --cp-text-muted: var(--color-text-secondary, var(--fb-text-muted));
+    --cp-text-danger: var(--color-text-danger, var(--fb-text-danger));
+    --cp-text-warning: var(--color-text-warning, var(--fb-text-warning));
+    --cp-border: var(--color-border-primary, var(--fb-border));
+    --cp-button-bg: var(--color-background-inverse, var(--fb-button-bg));
+    --cp-button-text: var(--color-text-inverse, var(--fb-button-text));
+    --cp-ring: var(--color-ring-primary, var(--cp-text));
+    --cp-radius: var(--border-radius-md, 8px);
+    --cp-radius-lg: var(--border-radius-lg, 12px);
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+  html {
+    background: var(--cp-bg);
+    color: var(--cp-text);
+    font-family: var(--font-sans, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+    font-size: var(--font-text-sm-size, 14px);
+    line-height: 1.4;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+  }
+  main {
+    padding: 12px;
+    max-width: 100%;
+  }
+  p, h2, figure {
+    margin: 0;
+  }
+  main > * + * {
+    margin-top: 12px;
+  }
+  .note {
+    color: var(--cp-text-muted);
+  }
+  .error {
+    color: var(--cp-text-danger);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .warning {
+    color: var(--cp-text-warning);
+    overflow-wrap: anywhere;
+  }
+  .book h2 {
+    font-size: 1.05em;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .book .byline {
+    color: var(--cp-text-muted);
+    overflow-wrap: anywhere;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 8px;
+    background: var(--cp-bg-card);
+    border: 1px solid var(--cp-border);
+    border-radius: var(--cp-radius-lg);
+  }
+  .card.current {
+    border-width: 2px;
+    border-color: var(--cp-text-muted);
+  }
+  .frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: var(--cp-bg-frame);
+    border-radius: var(--cp-radius);
+  }
+  .frame img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .frame .empty {
+    padding: 8px;
+    color: var(--cp-text-muted);
+    text-align: center;
+  }
+  figcaption {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .label {
+    font-weight: 600;
+  }
+  .meta {
+    color: var(--cp-text-muted);
+  }
+  .problem {
+    color: var(--cp-text-danger);
+  }
+  button.use {
+    margin-top: auto;
+    width: 100%;
+    min-height: 32px;
+    padding: 6px 10px;
+    font: inherit;
+    font-weight: 600;
+    color: var(--cp-button-text);
+    background: var(--cp-button-bg);
+    border: 0;
+    border-radius: var(--cp-radius);
+    cursor: pointer;
+  }
+  button.use:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  button.use:focus-visible {
+    outline: 2px solid var(--cp-ring);
+    outline-offset: 2px;
+  }
+  .footnote, .spend {
+    color: var(--cp-text-muted);
+  }
+  .status:empty {
+    display: none;
+  }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+"use strict";
+(() => {
+  // The page and the host talk JSON-RPC 2.0 over postMessage (MCP Apps,
+  // protocol 2026-01-26). Everything a result holds is untrusted, so text is
+  // only ever set with textContent, and an image's src is only a data: URI
+  // built from an image block of an allowed type.
+
+  const PROTOCOL_VERSION = "2026-01-26";
+  const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+  const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
+
+  const root = document.documentElement;
+  const app = document.getElementById("app");
+
+  let nextId = 1;
+  const pending = new Map();
+  let context = {};
+  let appliedVariables = [];
+  let haveResult = false;
+
+  // ---- JSON-RPC ----
+
+  function post(message) {
+    window.parent.postMessage(message, "*");
+  }
+
+  // request sends a request to the host. One the host doesn't answer within
+  // 30 seconds fails, so a button never stays stuck without a word.
+  function request(method, params) {
+    const id = nextId++;
+    return new Promise((resolve, reject) => {
+      pending.set(id, { resolve, reject });
+      post({ jsonrpc: "2.0", id, method, params });
+      setTimeout(() => {
+        if (pending.delete(id)) {
+          reject({ code: -32001, message: "no answer from the host" });
+        }
+      }, 30000);
+    });
+  }
+
+  function notify(method, params) {
+    post({ jsonrpc: "2.0", method, params });
+  }
+
+  function has(object, key) {
+    return Object.prototype.hasOwnProperty.call(object, key);
+  }
+
+  window.addEventListener("message", (event) => {
+    if (event.source !== window.parent) {
+      return;
+    }
+    const message = event.data;
+    if (!isObject(message) || message.jsonrpc !== "2.0") {
+      return;
+    }
+    if (typeof message.method === "string") {
+      if (has(message, "id")) {
+        answer(message);
+      } else {
+        handle(message.method, message.params);
+      }
+      return;
+    }
+    const call = pending.get(message.id);
+    if (!call) {
+      return;
+    }
+    pending.delete(message.id);
+    if (has(message, "error")) {
+      call.reject(message.error);
+    } else {
+      call.resolve(message.result);
+    }
+  });
+
+  // answer replies to a request from the host.
+  function answer(message) {
+    switch (message.method) {
+      case "ui/resource-teardown":
+      case "ping":
+        post({ jsonrpc: "2.0", id: message.id, result: {} });
+        return;
+      default:
+        post({ jsonrpc: "2.0", id: message.id, error: { code: -32601, message: "Method not found" } });
+    }
+  }
+
+  // handle acts on a notification from the host.
+  function handle(method, params) {
+    try {
+      switch (method) {
+        case "ui/notifications/tool-input":
+          if (!haveResult) {
+            showNote("Loading covers…");
+          }
+          return;
+        case "ui/notifications/tool-result":
+          haveResult = true;
+          showResult(params);
+          return;
+        case "ui/notifications/tool-cancelled":
+          if (!haveResult) {
+            showNote("The call was cancelled.");
+          }
+          return;
+        case "ui/notifications/host-context-changed":
+          applyContext(params);
+          return;
+        default:
+      }
+    } catch (err) {
+      showNote("This result can't be shown here.");
+    }
+  }
+
+  // ---- Host context: theme and style variables ----
+
+  function applyContext(partial) {
+    if (!isObject(partial)) {
+      return;
+    }
+    context = Object.assign({}, context, partial);
+
+    if (context.theme === "light" || context.theme === "dark") {
+      root.dataset.theme = context.theme;
+    } else {
+      delete root.dataset.theme;
+    }
+
+    for (const name of appliedVariables) {
+      root.style.removeProperty(name);
+    }
+    appliedVariables = [];
+    const styles = isObject(context.styles) ? context.styles : {};
+    const variables = isObject(styles.variables) ? styles.variables : {};
+    for (const [name, value] of Object.entries(variables)) {
+      if (name.startsWith("--") && typeof value === "string" && value !== "") {
+        root.style.setProperty(name, value);
+        appliedVariables.push(name);
+      }
+    }
+  }
+
+  // ---- Size ----
+
+  // watchSize tells the host the page's size whenever it changes.
+  function watchSize() {
+    let last = "";
+    let scheduled = false;
+    const send = () => {
+      scheduled = false;
+      const height = root.style.height;
+      root.style.height = "max-content";
+      const rect = root.getBoundingClientRect();
+      root.style.height = height;
+      // Height only: in the chat the host sets the width, and a measured
+      // width smaller than the column could make it shrink the panel.
+      const size = { height: Math.ceil(rect.height) };
+      const key = String(size.height);
+      if (key !== last) {
+        last = key;
+        notify("ui/notifications/size-changed", size);
+      }
+    };
+    const schedule = () => {
+      if (!scheduled) {
+        scheduled = true;
+        requestAnimationFrame(send);
+      }
+    };
+    if (typeof ResizeObserver === "function") {
+      const observer = new ResizeObserver(schedule);
+      observer.observe(root);
+      observer.observe(document.body);
+    }
+    schedule();
+  }
+
+  // ---- Building blocks ----
+
+  function isObject(value) {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
+  }
+
+  function text(value) {
+    return typeof value === "string" ? value : "";
+  }
+
+  function el(tag, className, content) {
+    const node = document.createElement(tag);
+    if (className) {
+      node.className = className;
+    }
+    if (content) {
+      node.textContent = content;
+    }
+    return node;
+  }
+
+  function show(...nodes) {
+    app.replaceChildren(...nodes);
+  }
+
+  function showNote(content) {
+    show(el("p", "note", content));
+  }
+
+  // forMessage makes untrusted text safe to quote in a message the page sends
+  // as the user: no control or format characters, no «» that could close the
+  // quotes, whitespace collapsed, and at most 120 characters.
+  function forMessage(value) {
+    let s = text(value).replace(/[\p{Cc}\p{Cf}«»]/gu, "").replace(/\s+/g, " ").trim();
+    if (s.length > 120) {
+      s = s.slice(0, 119) + "…";
+    }
+    return s;
+  }
+
+  // idForMessage keeps an item or image id to the characters ids use.
+  function idForMessage(value) {
+    return text(value).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
+  }
+
+  // ofBook is the end of a pick message: the book's title in «» and, when
+  // known, its item id, so a pick can't go to another book of the same title.
+  function ofBook(title, itemId) {
+    const id = idForMessage(itemId);
+    return " as the cover of «" + forMessage(title) + "»" + (id ? " (" + id + ")" : "") + ".";
+  }
+
+  // hostOf returns the host name of an address, or "" for one that isn't.
+  function hostOf(address) {
+    if (typeof address !== "string") {
+      return "";
+    }
+    try {
+      return new URL(address).hostname;
+    } catch (err) {
+      return "";
+    }
+  }
+
+  // imageSource returns the data: URI of image block n, counted from 1, or
+  // null when there is no such block or it is not an image of an allowed type.
+  function imageSource(images, n) {
+    if (!Number.isInteger(n) || n < 1 || n > images.length) {
+      return null;
+    }
+    const block = images[n - 1];
+    if (!IMAGE_TYPES.has(block.mimeType) || typeof block.data !== "string" || !BASE64.test(block.data)) {
+      return null;
+    }
+    return "data:" + block.mimeType + ";base64," + block.data;
+  }
+
+  // coverCard builds a card: the image, or a placeholder in its square, then
+  // the label and the details that are set.
+  function coverCard(label, source, placeholder, details, current) {
+    const card = el("figure", current ? "card current" : "card");
+    const frame = el("div", "frame");
+    if (source) {
+      const image = el("img");
+      image.alt = label;
+      image.decoding = "async";
+      image.src = source;
+      frame.append(image);
+    } else {
+      frame.append(el("span", "empty", placeholder));
+    }
+    const caption = el("figcaption");
+    caption.append(el("span", "label", label));
+    for (const [className, content] of details) {
+      if (content) {
+        caption.append(el("span", className, content));
+      }
+    }
+    card.append(frame, caption);
+    return card;
+  }
+
+  function bookHeading(title, author) {
+    const heading = el("div", "book");
+    heading.append(el("h2", "", title ? "«" + title + "»" : "Untitled"));
+    if (author) {
+      heading.append(el("p", "byline", author));
+    }
+    return heading;
+  }
+
+  // Picker holds the "Use this cover" buttons of one result: a click sends
+  // the pick to the chat as the user, and then every button is disabled.
+  class Picker {
+    constructor() {
+      this.buttons = [];
+      this.status = el("p", "status");
+      this.status.setAttribute("role", "status");
+    }
+
+    button(message) {
+      const button = el("button", "use", "Use this cover");
+      button.type = "button";
+      button.addEventListener("click", () => this.pick(message));
+      this.buttons.push(button);
+      return button;
+    }
+
+    pick(message) {
+      if (this.buttons.some((b) => b.disabled)) {
+        return;
+      }
+      for (const b of this.buttons) {
+        b.disabled = true;
+      }
+      // The ext-apps SDK types content as ContentBlock[] (spec.types.ts,
+      // McpUiMessageRequest); hosts built on it validate that shape.
+      request("ui/message", { role: "user", content: [{ type: "text", text: message }] }).then(
+        (result) => {
+          this.status.textContent = isObject(result) && result.isError
+            ? "Couldn't send; tell the assistant in the chat."
+            : "Sent to the chat.";
+        },
+        () => {
+          this.status.textContent = "Couldn't send; tell the assistant in the chat.";
+        },
+      );
+    }
+
+    // footer is the line under the buttons and the status, when there are
+    // buttons at all.
+    footer() {
+      if (this.buttons.length === 0) {
+        return [];
+      }
+      return [el("p", "footnote", "Replaces the current cover in Audiobookshelf."), this.status];
+    }
+  }
+
+  // ---- Results ----
+
+  function showResult(result) {
+    if (!isObject(result)) {
+      showNote("This result can't be shown here.");
+      return;
+    }
+    const content = Array.isArray(result.content) ? result.content : [];
+    const textBlock = content.find((b) => isObject(b) && b.type === "text" && typeof b.text === "string");
+    const resultText = textBlock ? textBlock.text : "";
+    if (result.isError) {
+      show(el("p", "error", resultText || "The tool call failed."));
+      return;
+    }
+    const images = content.filter((b) => isObject(b) && b.type === "image");
+    let data;
+    try {
+      data = JSON.parse(resultText);
+    } catch (err) {
+      data = null;
+    }
+    if (isObject(data) && Array.isArray(data.current) && Array.isArray(data.covers)) {
+      showMade(data, images);
+    } else if (isObject(data) && isObject(data.book) && Array.isArray(data.candidates)) {
+      showSearch(data, images);
+    } else {
+      showNote("This result can't be shown here.");
+    }
+  }
+
+  // showSearch shows a search_covers result: the current cover, then each
+  // candidate.
+  function showSearch(data, images) {
+    const title = text(data.book.title);
+    const picker = new Picker();
+    const grid = el("div", "grid");
+
+    const current = imageSource(images, data.currentImage);
+    grid.append(coverCard("Current cover", current, data.currentProblem ? "No image" : "No cover",
+      [["problem", current ? "" : text(data.currentProblem)]], true));
+
+    for (const candidate of data.candidates) {
+      if (!isObject(candidate)) {
+        continue;
+      }
+      const n = candidate.index;
+      const numbered = Number.isInteger(n);
+      const source = imageSource(images, candidate.image);
+      const card = coverCard(numbered ? "Candidate " + n : "Candidate", source, "No image",
+        [["meta", hostOf(candidate.url)], ["problem", text(candidate.problem)]], false);
+      const address = text(candidate.url);
+      if (source && numbered && address) {
+        card.append(picker.button("Use candidate " + n + " (" + address + ")" + ofBook(title, data.book.itemId)));
+      }
+      grid.append(card);
+    }
+
+    const book = bookHeading(title, text(data.book.author));
+    book.append(grid);
+    show(book, ...picker.footer());
+  }
+
+  // showMade shows a generate_covers or clean_cover result: a group per book,
+  // its current cover and then its made covers.
+  function showMade(data, images) {
+    const picker = new Picker();
+    const groups = new Map();
+    const groupOf = (entry) => {
+      const key = text(entry.itemId);
+      if (!groups.has(key)) {
+        groups.set(key, { title: text(entry.title), current: null, covers: [] });
+      }
+      return groups.get(key);
+    };
+    for (const entry of data.current) {
+      if (isObject(entry)) {
+        groupOf(entry).current = entry;
+      }
+    }
+    for (const entry of data.covers) {
+      if (isObject(entry)) {
+        groupOf(entry).covers.push(entry);
+      }
+    }
+
+    const nodes = [];
+    if (text(data.stopped)) {
+      nodes.push(el("p", "warning", data.stopped));
+    }
+    for (const group of groups.values()) {
+      const grid = el("div", "grid");
+      if (group.current) {
+        const source = imageSource(images, group.current.image);
+        const problem = text(group.current.problem);
+        grid.append(coverCard("Current cover", source, problem ? "No image" : "No cover",
+          [["problem", source ? "" : problem]], true));
+      }
+      for (const cover of group.covers) {
+        const n = cover.index;
+        const numbered = Number.isInteger(n);
+        const source = imageSource(images, cover.image);
+        const card = coverCard(numbered ? "Made cover " + n : "Made cover", source, "No image",
+          [["meta", text(cover.style)], ["problem", text(cover.problem)]], false);
+        const imageId = text(cover.imageId);
+        if (source && numbered && imageId) {
+          card.append(picker.button("Use made cover " + n + " (" + idForMessage(imageId) + ")" + ofBook(cover.title, cover.itemId)));
+        }
+        grid.append(card);
+      }
+      const book = bookHeading(group.title, "");
+      book.append(grid);
+      nodes.push(book);
+    }
+    nodes.push(...picker.footer());
+    const spent = isObject(data.spent) ? data.spent : {};
+    if (Number.isInteger(spent.images) && text(spent.estimatedUSD)) {
+      nodes.push(el("p", "spend",
+        "Made " + spent.images + " covers since the server started, about $" + spent.estimatedUSD));
+    }
+    show(...nodes);
+  }
+
+  // ---- Start ----
+
+  if (window.parent === window) {
+    showNote("This page is the cover panel of audiobookshelf-mcp; an app with MCP Apps shows it with a tool's result.");
+    return;
+  }
+  request("ui/initialize", {
+    appInfo: { name: "audiobookshelf-covers", version: "1" },
+    appCapabilities: {},
+    protocolVersion: PROTOCOL_VERSION,
+  }).then(
+    (result) => {
+      if (isObject(result)) {
+        applyContext(result.hostContext);
+      }
+    },
+    () => {},
+  ).then(() => {
+    notify("ui/notifications/initialized", {});
+    watchSize();
+  });
+})();
+</script>
+</body>
+</html>

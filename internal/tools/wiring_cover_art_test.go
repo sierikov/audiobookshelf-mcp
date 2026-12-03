@@ -147,8 +147,8 @@ func (s *CoverArtWiringSuite) TestGenerateCovers_FullStack() {
 	s.Require().Len(out.Covers, 1)
 	s.Regexp(`^gen_[0-9a-f]{16}$`, out.Covers[0].ImageID)
 	s.JSONEq(`{"untrusted":true,"source":"gemini",
-		"current":[{"itemId":"li_1","title":"Holly","shown":true}],
-		"covers":[{"index":1,"itemId":"li_1","title":"Holly","style":"moody watercolour, muted palette","imageId":"`+out.Covers[0].ImageID+`"}],
+		"current":[{"itemId":"li_1","title":"Holly","shown":true,"image":1}],
+		"covers":[{"index":1,"itemId":"li_1","title":"Holly","style":"moody watercolour, muted palette","imageId":"`+out.Covers[0].ImageID+`","image":2}],
 		"spent":{"images":1,"estimatedUSD":"0.14","note":"made by this server since it started; Google bills by tokens, so this is an estimate"},
 		"images":"image 1 is the current cover of Holly; then new cover 1"}`, resultText(result))
 
@@ -300,8 +300,8 @@ func (s *CoverArtWiringSuite) TestCleanCover_FullStack() {
 	s.resultJSON(result, &out)
 	s.Require().Len(out.Covers, 1)
 	s.JSONEq(`{"untrusted":true,"source":"gemini",
-		"current":[{"itemId":"li_1","title":"Holly","shown":true}],
-		"covers":[{"index":1,"itemId":"li_1","title":"Holly","imageId":"`+out.Covers[0].ImageID+`"}],
+		"current":[{"itemId":"li_1","title":"Holly","shown":true,"image":1}],
+		"covers":[{"index":1,"itemId":"li_1","title":"Holly","imageId":"`+out.Covers[0].ImageID+`","image":2}],
 		"spent":{"images":1,"estimatedUSD":"0.14","note":"made by this server since it started; Google bills by tokens, so this is an estimate"},
 		"images":"image 1 is the current cover of Holly; then new cover 1"}`, resultText(result))
 	s.NotContains(resultText(result), `"style"`, "a cleaned cover has no style")

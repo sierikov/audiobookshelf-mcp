@@ -57,7 +57,7 @@ func (s *CoversWiringSuite) TestSearchCovers_FullStack() {
 	s.Require().False(result.IsError, resultText(result))
 	s.Require().Len(result.Content, 3, "one text block and two images")
 	s.JSONEq(`{"untrusted":true,"source":"google","book":{"itemId":"li_1","title":"Holly","author":"Stephen King"},
-		"current":true,"candidates":[{"index":1,"url":"`+images.URL+`/holly.jpg"}],
+		"current":true,"currentImage":1,"candidates":[{"index":1,"url":"`+images.URL+`/holly.jpg","image":2}],
 		"images":"image 1 is the current cover; then candidate 1"}`, resultText(result))
 	for i, c := range result.Content[1:] {
 		img, ok := c.(*mcp.ImageContent)
@@ -101,7 +101,7 @@ func (s *CoversWiringSuite) TestSearchCovers_CurrentCoverThatCannotBeReadFullSta
 	s.Require().Len(result.Content, 2, "the text block and the one candidate")
 	s.JSONEq(`{"untrusted":true,"source":"google","book":{"itemId":"li_1","title":"Holly","author":"Stephen King"},
 		"current":false,"currentProblem":"the current cover could not be read (HTTP 500)",
-		"candidates":[{"index":1,"url":"`+images.URL+`/holly.jpg"}],
+		"candidates":[{"index":1,"url":"`+images.URL+`/holly.jpg","image":1}],
 		"images":"the current cover could not be read; the image is candidate 1"}`, resultText(result))
 	s.NotContains(resultText(result), "secret-detail")
 }
@@ -118,7 +118,7 @@ func (s *CoversWiringSuite) TestSearchCovers_URLsFullStack() {
 	s.Require().False(result.IsError, resultText(result))
 	s.Require().Len(result.Content, 3, "one text block, the current cover and the cover found")
 	s.JSONEq(`{"untrusted":true,"source":"web","book":{"itemId":"li_1","title":"Holly","author":"Stephen King"},
-		"current":true,"candidates":[{"index":1,"url":"`+found+`"}],
+		"current":true,"currentImage":1,"candidates":[{"index":1,"url":"`+found+`","image":2}],
 		"images":"image 1 is the current cover; then candidate 1"}`, resultText(result))
 	// No search: the cover is the last call to Audiobookshelf.
 	s.Equal("/api/items/li_1/cover", s.srv.LastRequest().URL.Path)
