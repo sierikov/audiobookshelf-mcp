@@ -98,10 +98,12 @@ func (c *Client) Series(ctx context.Context, seriesID string) (Series, error) {
 	return series, err
 }
 
-// Author fetches one author with their library items.
+// Author fetches one author with their library items, and those items grouped
+// by series (include=items,series). Without include the endpoint sends the
+// author alone.
 func (c *Client) Author(ctx context.Context, authorID string) (Author, error) {
 	var author Author
-	err := c.get(ctx, "/api/authors/"+pathParam(authorID), url.Values{"expand": {"1"}}, &author)
+	err := c.get(ctx, "/api/authors/"+pathParam(authorID), url.Values{"include": {"items,series"}}, &author)
 	return author, err
 }
 

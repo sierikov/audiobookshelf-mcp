@@ -138,13 +138,20 @@ type SeriesDetail struct {
 	Books       []SeriesBook
 }
 
-// AuthorDetail is an author with their books.
+// AuthorBook is a book of an author with the series it is in, if any.
+// Series is nil for a book that is in none.
+type AuthorBook struct {
+	Item
+	Series []SeriesEntry
+}
+
+// AuthorDetail is an author with their books, never nil. Audiobookshelf sends
+// no book count for one author, so the count is len(Books).
 type AuthorDetail struct {
 	ID          string
 	Name        string
 	Description string
-	NumBooks    int
-	Books       []Item
+	Books       []AuthorBook
 }
 
 // CollectionSummary is a collection as it appears in a library listing.

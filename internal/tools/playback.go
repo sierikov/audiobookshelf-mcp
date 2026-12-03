@@ -40,7 +40,7 @@ func getListeningStats(svc PlaybackService) ServerTool {
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			stats, err := svc.Stats(ctx)
 			if err != nil {
-				return errResult("failed to get listening stats: " + err.Error())
+				return failure("failed to get listening stats: ", err)
 			}
 
 			out := listeningStatsOutput{
@@ -96,7 +96,7 @@ func getListeningSessions(svc PlaybackService) ServerTool {
 
 			page, err := svc.Sessions(ctx, limit)
 			if err != nil {
-				return errResult("failed to get listening sessions: " + err.Error())
+				return failure("failed to get listening sessions: ", err)
 			}
 
 			sessions := make([]sessionSummary, 0, len(page.Sessions))
@@ -152,7 +152,7 @@ func getMediaProgress(svc PlaybackService) ServerTool {
 
 			p, err := svc.Progress(ctx, itemID, episodeID)
 			if err != nil {
-				return errResult("failed to get media progress: " + err.Error())
+				return failure("failed to get media progress: ", err)
 			}
 
 			return marshalledResult(progressOutput{

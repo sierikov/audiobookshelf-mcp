@@ -100,7 +100,7 @@ func getChapters(svc ChapterService) ServerTool {
 
 			b, err := svc.Get(ctx, itemID)
 			if err != nil {
-				return errResult("failed to get chapters: " + err.Error())
+				return failure("failed to get chapters: ", err)
 			}
 
 			files := make([]fileOutput, 0, len(b.Files))
@@ -209,7 +209,7 @@ func searchAudible(svc ChapterService) ServerTool {
 
 			res, err := svc.SearchAudible(ctx, itemID, region, title, author)
 			if err != nil {
-				return errResult("Audible search failed: " + err.Error())
+				return failure("Audible search failed: ", err)
 			}
 
 			return marshalledResult(audibleSearchOutput{
@@ -269,7 +269,7 @@ func getAudibleChapters(svc ChapterService) ServerTool {
 
 			ac, err := svc.AudibleChapters(ctx, asin, region)
 			if err != nil {
-				return errResult("failed to get Audible chapters: " + err.Error())
+				return failure("failed to get Audible chapters: ", err)
 			}
 
 			return marshalledResult(audibleChaptersOutput{
@@ -345,7 +345,7 @@ func setChapters(svc ChapterService) ServerTool {
 
 			change, err := svc.Set(ctx, itemID, chapters)
 			if err != nil {
-				return errResult("failed to save chapters: " + err.Error())
+				return failure("failed to save chapters: ", err)
 			}
 			return marshalledResult(toChangeOutput(change))
 		},
@@ -384,7 +384,7 @@ func renameChapters(svc ChapterService) ServerTool {
 
 			change, err := svc.Rename(ctx, itemID, titles)
 			if err != nil {
-				return errResult("failed to rename chapters: " + err.Error())
+				return failure("failed to rename chapters: ", err)
 			}
 			return marshalledResult(toChangeOutput(change))
 		},

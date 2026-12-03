@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
+	"runtime/debug"
 	"strings"
 
 	"github.com/google/jsonschema-go/jsonschema"
@@ -103,6 +105,19 @@ func closeObjects(s *jsonschema.Schema) {
 // closed to undeclared properties, and that closed schema is the one clients
 // see. A call that fails gets a tool error and never reaches the handler. A
 // schema that doesn't resolve is a programming error, so Register panics.
+//
+// Every tool call goes through here, so this is also the one place that
+// recovers a panic in a handler. The SDK does not, and a panic in the
+// goroutine of a call ends the whole process, the session with it. A panic
+// becomes the error result "internal error in <tool name>", and the server
+// keeps serving. A goroutine that a handler starts is outside this: the
+// services that start one recover its panics themselves (see the previews in
+// service.Covers and service.CoverArt).
+//
+// The panic is logged with slog.Default(), which writes to standard error and
+// so never to the protocol's standard output: the tool name, the type of the
+// panic value, and the stack. The value itself and the call's arguments are
+// never logged, since either may hold what the user asked for.
 func (st *ServerTool) Register(s *mcp.Server) {
 	tool := st.Tool // shallow copy to avoid mutation
 	handler := st.Handler
@@ -111,7 +126,14 @@ func (st *ServerTool) Register(s *mcp.Server) {
 		panic(fmt.Sprintf("tool %s: %v", tool.Name, err))
 	}
 	tool.InputSchema = schema.Schema()
-	s.AddTool(&tool, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	s.AddTool(&tool, func(ctx context.Context, req *mcp.CallToolRequest) (res *mcp.CallToolResult, err error) {
+		defer func() {
+			if r := recover(); r != nil {
+				slog.ErrorContext(ctx, "tool handler panicked",
+					"tool", tool.Name, "panic_type", fmt.Sprintf("%T", r), "stack", string(debug.Stack()))
+				res, err = errResult("internal error in " + tool.Name)
+			}
+		}()
 		args, err := parseArguments(req.Params.Arguments)
 		if err == nil {
 			err = schema.Validate(args)

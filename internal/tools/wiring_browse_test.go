@@ -79,25 +79,41 @@ func (s *BrowseWiringSuite) TestGetSeries_FullStack() {
 }
 
 func (s *BrowseWiringSuite) TestGetAuthor() {
+	// What GET /api/authors/:id?include=items,series sends: no book count,
+	// the author's books, and those grouped by series.
 	s.routes["/api/authors/a-1"] = map[string]any{
-		"id": "a-1", "name": "Terry Pratchett",
-		"description": "English author", "numBooks": 41,
+		"id": "a-1", "name": "Terry Pratchett", "description": "English author",
 		"libraryItems": []map[string]any{
 			abstest.BookItem("b1", "Guards! Guards!", "Terry Pratchett", 36000.0),
+			abstest.BookItem("b2", "Nation", "Terry Pratchett", 18000.0),
 		},
+		"series": []map[string]any{{
+			"id": "s-1", "name": "Discworld",
+			"items": []map[string]any{abstest.BookItemFull("b1", map[string]any{
+				"title":  "Guards! Guards!",
+				"series": map[string]any{"id": "s-1", "name": "Discworld", "sequence": "8"},
+			}, 36000.0)},
+		}},
 	}
 	s.StartServer()
 
-	tool := s.tool("get_author")
-	result := s.callTool(tool, map[string]any{"authorId": "a-1"})
+	result := s.callTool(s.tool("get_author"), map[string]any{"authorId": "a-1"})
 
-	var d authorDetail
-	s.resultJSON(result, &d)
+	s.JSONEq(`{"id":"a-1","name":"Terry Pratchett","description":"English author","numBooks":2,"books":[
+		{"id":"b1","title":"Guards! Guards!","series":[{"name":"Discworld","sequence":"8"}],"duration":"10h 0m"},
+		{"id":"b2","title":"Nation","duration":"5h 0m"}
+	]}`, resultText(result))
+	s.Equal("items,series", s.srv.LastRequest().URL.Query().Get("include"), "the books are asked for with include")
+}
 
-	s.Equal("Terry Pratchett", d.Name)
-	s.Equal(41, d.NumBooks)
-	s.Require().Len(d.Books, 1)
-	s.Equal("Guards! Guards!", d.Books[0].Title)
+func (s *BrowseWiringSuite) TestGetAuthor_NoListOfBooksIsAnError() {
+	s.routes["/api/authors/a-1"] = map[string]any{"id": "a-1", "name": "Kurt Vonnegut", "numBooks": 0}
+	s.StartServer()
+
+	result := s.callTool(s.tool("get_author"), map[string]any{"authorId": "a-1"})
+
+	s.True(result.IsError)
+	s.Equal("failed to get author: author a-1: Audiobookshelf sent no list of books", resultText(result))
 }
 
 func (s *BrowseWiringSuite) TestListCollections() {

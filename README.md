@@ -131,7 +131,7 @@ Environment variables override the file. Re-run `setup` to change the token or t
 | `get_media_progress` | Progress for a specific item | playback |
 | `list_series` | List all series in a library | browse |
 | `get_series` | Get series details with its books in order, each with its number | browse |
-| `get_author` | Get author details with books | browse |
+| `get_author` | Get author details with books, each with its series and number | browse |
 | `list_collections` | List collections in a library | browse |
 | `get_chapters` | A book's chapters, duration and audio files | chapters |
 | `search_audible` | Find matching Audible editions, closest runtime first | chapters |

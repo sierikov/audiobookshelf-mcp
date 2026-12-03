@@ -29,7 +29,7 @@
   },
   "tools": [
     { "name": "list_libraries", "description": "List all audiobook and podcast libraries" },
-    { "name": "search_library", "description": "Search a library for audiobooks or podcasts by title, author, or narrator" },
+    { "name": "search_library", "description": "Search a library for audiobooks or podcasts by title, author, or narrator. An author result's id goes to get_author for that author's books." },
     { "name": "list_library_items", "description": "List items in a library with pagination" },
     { "name": "get_item", "description": "Get detailed information about an audiobook or podcast by its item ID" },
     { "name": "get_items_in_progress", "description": "Get audiobooks and podcasts currently being listened to" },
@@ -38,7 +38,7 @@
     { "name": "get_media_progress", "description": "Get your reading/listening progress for a specific audiobook or podcast episode" },
     { "name": "list_series", "description": "List all series in a library (opt-in via the browse toolset)" },
     { "name": "get_series", "description": "Get details of a series including its books, in reading order, each with its number in the series when it has one (opt-in via the browse toolset)" },
-    { "name": "get_author", "description": "Get details about an author including their books (opt-in via the browse toolset)" },
+    { "name": "get_author", "description": "Get details about an author including their books, each with its series and its number in the series when it has one (opt-in via the browse toolset)" },
     { "name": "list_collections", "description": "List collections in a library (opt-in via the browse toolset)" },
     { "name": "get_chapters", "description": "Get an audiobook's chapters, total duration and audio files. Times are in seconds. Files are listed for context only; they are rarely chapters. (opt-in via the chapters toolset)" },
     { "name": "search_audible", "description": "Search Audible for editions of an audiobook, closest runtime first. Pick the unabridged edition in the right language whose runtime matches the book. If none does, retry with another spelling of the author (Audible often uses initials) or another region. (opt-in via the chapters toolset)" },

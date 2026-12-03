@@ -40,7 +40,7 @@ func listLibraries(svc LibraryService) ServerTool {
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			libs, err := svc.List(ctx)
 			if err != nil {
-				return errResult("failed to list libraries: " + err.Error())
+				return failure("failed to list libraries: ", err)
 			}
 
 			out := make([]librarySummary, len(libs))
@@ -65,7 +65,7 @@ func searchLibrary(svc LibraryService) ServerTool {
 		Toolset: metaLibraries,
 		Tool: mcp.Tool{
 			Name:        "search_library",
-			Description: "Search a library for audiobooks or podcasts by title, author, or narrator",
+			Description: "Search a library for audiobooks or podcasts by title, author, or narrator. An author result's id goes to get_author for that author's books.",
 			Annotations: readAnnotations(),
 			InputSchema: &jsonschema.Schema{
 				Type: "object",
@@ -96,7 +96,7 @@ func searchLibrary(svc LibraryService) ServerTool {
 
 			hits, err := svc.Search(ctx, libraryID, query, limit)
 			if err != nil {
-				return errResult("search failed: " + err.Error())
+				return failure("search failed: ", err)
 			}
 			if len(hits) == 0 {
 				return textResult(fmt.Sprintf("No results found for %q", query))
@@ -169,7 +169,7 @@ func listLibraryItems(svc LibraryService) ServerTool {
 
 			res, err := svc.Items(ctx, libraryID, page, sort)
 			if err != nil {
-				return errResult("failed to list items: " + err.Error())
+				return failure("failed to list items: ", err)
 			}
 
 			items := make([]libraryItemSummary, 0, len(res.Items))

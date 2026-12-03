@@ -3,11 +3,14 @@ package service
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"image"
 	"image/color"
 	_ "image/gif" // registers the GIF decoder for image.Decode
 	"image/jpeg"
 	_ "image/png" // registers the PNG decoder for image.Decode
+	"log/slog"
+	"runtime/debug"
 
 	_ "golang.org/x/image/webp" // registers the WebP decoder for image.Decode
 
@@ -68,6 +71,25 @@ func preview(img abs.Image) (abs.Image, error) {
 		return abs.Image{}, errNotImage
 	}
 	return abs.Image{Data: buf.Bytes(), MIMEType: "image/jpeg"}, nil
+}
+
+// previewSafely makes the preview of img with makePreview: [preview], or a
+// stand-in in tests. A decoder can panic on an image built to make it, and the previews
+// run in goroutines of their own, where nothing else recovers: the panic would
+// end the process and the session with it. So a panic is an [errNotImage]
+// error, the image's problem alone, and the other images still arrive.
+//
+// The panic is logged with slog.Default(), which writes to standard error: the
+// type of the panic value and the stack, as a tool's panic is. The value
+// itself is never logged, since it may hold bytes of the image.
+func previewSafely(makePreview func(abs.Image) (abs.Image, error), img abs.Image) (shown abs.Image, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			slog.Error("image preview panicked", "panic_type", fmt.Sprintf("%T", r), "stack", string(debug.Stack()))
+			shown, err = abs.Image{}, errNotImage
+		}
+	}()
+	return makePreview(img)
 }
 
 // keptAsIs reports whether an image of the given format, bounds b and size in

@@ -177,7 +177,8 @@ func (s *Covers) candidate(ctx context.Context, imageURL string) CoverCandidate 
 }
 
 // previewWhenFree makes the [preview] of img once it has a slot, which it gives
-// back when done. It gives up with the error of ctx if that ends first.
+// back when done. It gives up with the error of ctx if that ends first. A
+// preview that panics is an [errNotImage] error (see [previewSafely]).
 func (s *Covers) previewWhenFree(ctx context.Context, img abs.Image) (abs.Image, error) {
 	select {
 	case s.slots <- struct{}{}:
@@ -185,7 +186,7 @@ func (s *Covers) previewWhenFree(ctx context.Context, img abs.Image) (abs.Image,
 	case <-ctx.Done():
 		return abs.Image{}, ctx.Err()
 	}
-	return s.preview(img)
+	return previewSafely(s.preview, img)
 }
 
 // problemOf is the phrase that says why a candidate could not be fetched or

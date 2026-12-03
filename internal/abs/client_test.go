@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -180,4 +181,157 @@ func TestClient_StatusErrorMasksTheToken(t *testing.T) {
 			require.EqualError(t, err, tt.want)
 		})
 	}
+}
+
+// redirectingServer starts a server that answers every request with status
+// and a Location header of location, left out when it is empty, and counts
+// the requests it gets.
+func redirectingServer(t *testing.T, status int, location string) (*httptest.Server, *atomic.Int32) {
+	t.Helper()
+	var requests atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		requests.Add(1)
+		if location != "" {
+			w.Header().Set("Location", location)
+		}
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte("<html><body>Moved, with a page that must not be read</body></html>"))
+	}))
+	t.Cleanup(srv.Close)
+	return srv, &requests
+}
+
+func TestClient_RedirectIsAnErrorAndNeverFollowed(t *testing.T) {
+	statuses := []int{http.StatusMovedPermanently, http.StatusFound, http.StatusSeeOther, http.StatusTemporaryRedirect, http.StatusPermanentRedirect}
+	requests := map[string]func(c *Client) error{
+		"a read": func(c *Client) error {
+			_, err := c.Libraries(t.Context())
+			return err
+		},
+		"a POST": func(c *Client) error {
+			return c.do(t.Context(), http.MethodPost, "/api/items/batch/update", nil, map[string]any{"a": 1}, nil)
+		},
+		"a PATCH": func(c *Client) error {
+			return c.do(t.Context(), http.MethodPatch, "/api/items/li_1/media", nil, map[string]any{"a": 1}, nil)
+		},
+		"a cover upload": func(c *Client) error {
+			return c.SetCoverFile(t.Context(), "li_1", Image{Data: []byte("png"), MIMEType: "image/png"})
+		},
+		"an image": func(c *Client) error {
+			_, err := c.ItemCover(t.Context(), "li_1", 400)
+			return err
+		},
+	}
+	for _, status := range statuses {
+		for name, request := range requests {
+			t.Run(http.StatusText(status)+" for "+name, func(t *testing.T) {
+				var targetRequests atomic.Int32
+				target := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+					targetRequests.Add(1)
+				}))
+				t.Cleanup(target.Close)
+				// The path and query of the target are kept out of the error.
+				srv, srvRequests := redirectingServer(t, status, target.URL+"/api/libraries?token=secret")
+
+				err := request(NewClient(srv.URL, abstest.Token))
+
+				var re *RedirectError
+				require.ErrorAs(t, err, &re)
+				assert.Equal(t, status, re.StatusCode)
+				assert.Equal(t, target.URL, re.Target, "only the scheme and host are named")
+				assert.Equal(t, "Audiobookshelf answered with a redirect to "+target.URL+
+					"; set the server URL to that address (for example its https URL) by running audiobookshelf-mcp setup", err.Error())
+				assert.NotContains(t, err.Error(), "secret")
+				assert.Equal(t, int32(1), srvRequests.Load(), "the request is not sent again")
+				assert.Zero(t, targetRequests.Load(), "the target gets no request, so no token and no body")
+			})
+		}
+	}
+}
+
+func TestClient_RedirectTarget(t *testing.T) {
+	const (
+		generic = "Audiobookshelf answered with a redirect; set the server URL to the address it redirects to " +
+			"(for example its https URL) by running audiobookshelf-mcp setup"
+		within = "Audiobookshelf answered with a redirect within its own address; " +
+			"the server URL may need a path (for example /audiobookshelf); set it by running audiobookshelf-mcp setup"
+	)
+	tests := []struct {
+		name     string
+		location string
+		want     func(srvURL string) string // the target
+		wantText func(target string) string // the text of the error
+	}{
+		{"a user name and password are not named", "https://user:pass@abs.example.com/x", func(string) string { return "https://abs.example.com" }, nil},
+		{"a port is part of the host", "https://abs.example.com:13378/x", func(string) string { return "https://abs.example.com:13378" }, nil},
+		{"a scheme-relative address takes the request's scheme", "//abs.example.com/x", func(string) string { return "http://abs.example.com" }, nil},
+		{"a relative address is the server's own, so it is a redirect within it", "/login", func(u string) string { return u }, func(string) string { return within }},
+		{"an absolute address of the server's own is too", "SRV/audiobookshelf/api/libraries?x=1", func(u string) string { return u }, func(string) string { return within }},
+		{"no Location names nothing", "", func(string) string { return "" }, func(string) string { return generic }},
+		{"a scheme that is not http names nothing", "ftp://abs.example.com/", func(string) string { return "" }, func(string) string { return generic }},
+		{"a host too long names nothing", "https://" + strings.Repeat("a", 400) + ".example.com/", func(string) string { return "" }, func(string) string { return generic }},
+		// Go's client would fail on this one before it asked CheckRedirect, with
+		// an error holding the whole Location.
+		{"an address that does not parse names nothing", "http://abs.example.com:port/secret/path?token=x", func(string) string { return "" }, func(string) string { return generic }},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var srv *httptest.Server
+			srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				if tt.location != "" {
+					w.Header().Set("Location", strings.Replace(tt.location, "SRV", srv.URL, 1))
+				}
+				w.WriteHeader(http.StatusFound)
+			}))
+			t.Cleanup(srv.Close)
+
+			_, err := NewClient(srv.URL, abstest.Token).Libraries(t.Context())
+
+			var re *RedirectError
+			require.ErrorAs(t, err, &re, "a redirect, whatever its Location")
+			assert.Equal(t, tt.want(srv.URL), re.Target)
+			assert.NotContains(t, err.Error(), "secret", "never the path of the Location")
+			assert.NotContains(t, err.Error(), "token=x", "never the query of the Location")
+			assert.NotContains(t, err.Error(), "failed to parse", "not Go's own error")
+			if tt.wantText != nil {
+				assert.EqualError(t, err, tt.wantText(re.Target))
+			}
+		})
+	}
+}
+
+// The transport keeps the Location of a redirect under a header of its own. A
+// server must not be able to name a target by sending that header itself.
+func TestClient_RedirectTargetIsNotFromAHeaderTheServerSends(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set(savedLocationHeader, "https://evil.example")
+		w.WriteHeader(http.StatusFound)
+	}))
+	t.Cleanup(srv.Close)
+
+	_, err := NewClient(srv.URL, abstest.Token).Libraries(t.Context())
+
+	var re *RedirectError
+	require.ErrorAs(t, err, &re)
+	assert.Empty(t, re.Target)
+	assert.NotContains(t, err.Error(), "evil.example")
+}
+
+func TestClient_ServerErrorWithAHugeHTMLPageIsShort(t *testing.T) {
+	page := "<!DOCTYPE html><html><head><title>502 Bad Gateway</title><style>" + strings.Repeat("p{color:red}", 20000) +
+		"</style></head><body>" + strings.Repeat("<p>The server is down.</p>", 20000) + "</body></html>"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.WriteHeader(http.StatusInternalServerError)
+		_, _ = w.Write([]byte(page))
+	}))
+	t.Cleanup(srv.Close)
+	require.Greater(t, len(page), 1<<19, "the page is large")
+
+	_, err := NewClient(srv.URL, abstest.Token).Libraries(t.Context())
+
+	require.EqualError(t, err, "ABS API 500: 502 Bad Gateway")
+	var se *StatusError
+	require.ErrorAs(t, err, &se)
+	assert.Equal(t, http.StatusInternalServerError, se.StatusCode)
 }

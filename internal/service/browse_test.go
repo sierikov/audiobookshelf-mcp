@@ -161,7 +161,7 @@ func TestBrowse_Series_NoProgressIsEmpty(t *testing.T) {
 func TestBrowse_Author(t *testing.T) {
 	api := NewMockBrowseAPI(t)
 	api.EXPECT().Author(mock.Anything, "a-1").Return(abs.Author{
-		ID: "a-1", Name: "Terry Pratchett", Description: "English author", NumBooks: 41,
+		ID: "a-1", Name: "Terry Pratchett", Description: "English author",
 		LibraryItems: []abs.LibraryItem{bookItem("b1", "Guards! Guards!", "Terry Pratchett", 36000)},
 	}, nil)
 
@@ -169,9 +169,86 @@ func TestBrowse_Author(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, AuthorDetail{
-		ID: "a-1", Name: "Terry Pratchett", Description: "English author", NumBooks: 41,
-		Books: []Item{book("b1", "Guards! Guards!", "Terry Pratchett", 10*time.Hour)},
+		ID: "a-1", Name: "Terry Pratchett", Description: "English author",
+		Books: []AuthorBook{{Item: book("b1", "Guards! Guards!", "Terry Pratchett", 10*time.Hour)}},
 	}, detail)
+}
+
+func TestBrowse_Author_BooksCarryTheirSeries(t *testing.T) {
+	api := NewMockBrowseAPI(t)
+	api.EXPECT().Author(mock.Anything, "a-1").Return(abs.Author{
+		ID: "a-1", Name: "Terry Pratchett",
+		LibraryItems: []abs.LibraryItem{
+			bookItem("b1", "Guards! Guards!", "Terry Pratchett", 36000),
+			bookItem("b2", "Nation", "Terry Pratchett", 18000),
+			bookItem("b3", "Going Postal", "Terry Pratchett", 39600),
+			podcastItem("p1", "A Podcast", "Terry Pratchett", 3),
+			brokenItem("b4", abs.MediaTypeBook),
+		},
+		Series: []abs.AuthorSeries{
+			{ID: "s-1", Name: "Discworld", Items: []abs.LibraryItem{
+				numberedBook("b1", "Guards! Guards!", abs.SeriesRef{ID: "s-1", Name: "Discworld", Sequence: "8"}),
+				numberedBook("b3", "Going Postal", abs.SeriesRef{ID: "s-1", Name: "Discworld", Sequence: "33"}),
+			}},
+			{ID: "s-2", Name: "City Watch", Items: []abs.LibraryItem{
+				numberedBook("b1", "Guards! Guards!", abs.SeriesRef{ID: "s-2", Name: "City Watch", Sequence: "1"}),
+				numberedBook("b9", "Unlisted", abs.SeriesRef{ID: "s-2", Name: "City Watch"}),
+			}},
+		},
+	}, nil)
+
+	detail, err := NewBrowse(api).Author(context.Background(), "a-1")
+
+	require.NoError(t, err)
+	assert.Equal(t, []AuthorBook{
+		{
+			Item:   book("b1", "Guards! Guards!", "Terry Pratchett", 10*time.Hour),
+			Series: []SeriesEntry{{Name: "Discworld", Sequence: "8"}, {Name: "City Watch", Sequence: "1"}},
+		},
+		{Item: book("b2", "Nation", "Terry Pratchett", 5*time.Hour)},
+		{
+			Item:   book("b3", "Going Postal", "Terry Pratchett", 11*time.Hour),
+			Series: []SeriesEntry{{Name: "Discworld", Sequence: "33"}},
+		},
+	}, detail.Books, "the podcast and the broken item are left out, a book in no group has no series, and a group's book that is not in the list adds nothing")
+}
+
+func TestBrowse_Author_SeriesWithoutANumber(t *testing.T) {
+	api := NewMockBrowseAPI(t)
+	api.EXPECT().Author(mock.Anything, "a-1").Return(abs.Author{
+		ID: "a-1", Name: "Terry Pratchett",
+		LibraryItems: []abs.LibraryItem{bookItem("b1", "Nation", "Terry Pratchett", 18000)},
+		Series: []abs.AuthorSeries{{ID: "s-1", Name: "Standalone", Items: []abs.LibraryItem{
+			numberedBook("b1", "Nation", abs.SeriesRef{ID: "s-1", Name: "Standalone"}),
+		}}},
+	}, nil)
+
+	detail, err := NewBrowse(api).Author(context.Background(), "a-1")
+
+	require.NoError(t, err)
+	require.Len(t, detail.Books, 1)
+	assert.Equal(t, []SeriesEntry{{Name: "Standalone"}}, detail.Books[0].Series)
+}
+
+func TestBrowse_Author_WithoutBooks(t *testing.T) {
+	api := NewMockBrowseAPI(t)
+	api.EXPECT().Author(mock.Anything, "a-1").Return(abs.Author{ID: "a-1", Name: "Nobody", LibraryItems: []abs.LibraryItem{}}, nil)
+
+	detail, err := NewBrowse(api).Author(context.Background(), "a-1")
+
+	require.NoError(t, err)
+	assert.Equal(t, AuthorDetail{ID: "a-1", Name: "Nobody", Books: []AuthorBook{}}, detail)
+}
+
+// A response with no list of books means Audiobookshelf did not take the
+// request for them; an author with no books would be a wrong answer.
+func TestBrowse_Author_NoListOfBooksIsAnError(t *testing.T) {
+	api := NewMockBrowseAPI(t)
+	api.EXPECT().Author(mock.Anything, "a-1").Return(abs.Author{ID: "a-1", Name: "Kurt Vonnegut"}, nil)
+
+	_, err := NewBrowse(api).Author(context.Background(), "a-1")
+
+	require.EqualError(t, err, "author a-1: Audiobookshelf sent no list of books")
 }
 
 func TestBrowse_Collections_CountsBooks(t *testing.T) {

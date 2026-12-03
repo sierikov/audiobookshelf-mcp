@@ -439,7 +439,8 @@ func isNotFound(err error) bool {
 }
 
 // previewWhenFree makes the [preview] of img once it has a slot, which it gives
-// back when done. It gives up with the error of ctx if that ends first.
+// back when done. It gives up with the error of ctx if that ends first. A
+// preview that panics is an [errNotImage] error (see [previewSafely]).
 func (a *CoverArt) previewWhenFree(ctx context.Context, img abs.Image) (abs.Image, error) {
 	select {
 	case a.slots <- struct{}{}:
@@ -447,7 +448,7 @@ func (a *CoverArt) previewWhenFree(ctx context.Context, img abs.Image) (abs.Imag
 	case <-ctx.Done():
 		return abs.Image{}, ctx.Err()
 	}
-	return a.preview(img)
+	return previewSafely(a.preview, img)
 }
 
 // count adds what a request to model used to the spend, and an image if it made

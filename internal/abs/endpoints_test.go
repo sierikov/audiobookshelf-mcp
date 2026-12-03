@@ -185,17 +185,58 @@ func TestSeries(t *testing.T) {
 }
 
 func TestAuthor(t *testing.T) {
+	// The shape of GET /api/authors/:id?include=items,series: the minified
+	// items, and the same items grouped by series, each with its one series.
 	c, srv := newClient(t, map[string]any{"/api/authors/a-1": map[string]any{
-		"id": "a-1", "name": "Frank Herbert", "numBooks": 6,
-		"libraryItems": []any{abstest.BookItem("b1", "Dune", "Frank Herbert", 60)},
+		"id": "a-1", "name": "Terry Pratchett",
+		"libraryItems": []any{
+			abstest.BookItem("b1", "Nation", "Terry Pratchett", 18000),
+			abstest.BookItem("b2", "Guards! Guards!", "Terry Pratchett", 21600),
+		},
+		"series": []any{map[string]any{
+			"id": "s-1", "name": "Discworld",
+			"items": []any{abstest.BookItemFull("b2", map[string]any{
+				"title":  "Guards! Guards!",
+				"series": map[string]any{"id": "s-1", "name": "Discworld", "sequence": "8"},
+			}, 21600)},
+		}},
 	}})
 
 	author, err := c.Author(context.Background(), "a-1")
 
 	require.NoError(t, err)
-	assert.Equal(t, url.Values{"expand": {"1"}}, query(srv))
-	assert.Equal(t, 6, author.NumBooks)
-	assert.Len(t, author.LibraryItems, 1)
+	assert.Equal(t, url.Values{"include": {"items,series"}}, query(srv), "the books are asked for with include, which is the API's parameter")
+	assert.Equal(t, "Terry Pratchett", author.Name)
+	require.Len(t, author.LibraryItems, 2)
+	assert.Equal(t, "b1", author.LibraryItems[0].ID)
+	require.Len(t, author.Series, 1)
+	assert.Equal(t, "Discworld", author.Series[0].Name)
+	require.Len(t, author.Series[0].Items, 1)
+	grouped, err := author.Series[0].Items[0].AsBook()
+	require.NoError(t, err)
+	assert.Equal(t, abs.FlexSeries{{ID: "s-1", Name: "Discworld", Sequence: "8"}}, grouped.Metadata.Series)
+}
+
+func TestAuthor_ListOfItemsIsTheDifferenceBetweenNoBooksAndNotSent(t *testing.T) {
+	tests := []struct {
+		name      string
+		response  map[string]any
+		wantItems bool
+	}{
+		{"an empty list is an author without books", map[string]any{"id": "a-1", "name": "Nobody", "libraryItems": []any{}}, true},
+		{"no list says the server did not send the books", map[string]any{"id": "a-1", "name": "Nobody"}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c, _ := newClient(t, map[string]any{"/api/authors/a-1": tt.response})
+
+			author, err := c.Author(context.Background(), "a-1")
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.wantItems, author.LibraryItems != nil)
+			assert.Empty(t, author.LibraryItems)
+		})
+	}
 }
 
 func TestLibraryCollections(t *testing.T) {

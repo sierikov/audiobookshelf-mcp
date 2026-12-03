@@ -201,7 +201,7 @@ func searchCovers(svc CoversService) ServerTool {
 				res, err = svc.Find(ctx, itemID, cmp.Or(provider, defaultCoverProvider), strs[0], strs[1])
 			}
 			if err != nil {
-				return errResult("cover search failed: " + err.Error())
+				return failure("cover search failed: ", err)
 			}
 
 			return coverSearchResult(res)
@@ -270,7 +270,7 @@ func setCover(svc CoversService, art CoverArtService) ServerTool {
 				return errResult(setCoverFailure + service.ErrNoCoverPermission.Error())
 			}
 			if err != nil {
-				return errResult(setCoverFailure + err.Error())
+				return failure(setCoverFailure, err)
 			}
 
 			return marshalledResult(coverSetOutput{ItemID: res.ItemID, Title: res.Title})
@@ -356,7 +356,7 @@ func getCoverPrompt(svc CoversService) ServerTool {
 				ItemID: itemID, Style: strs[0], Premise: strs[1], Instructions: strs[2], Title: strs[3], TitleText: titleText,
 			})
 			if err != nil {
-				return errResult(getCoverPromptFailure + err.Error())
+				return failure(getCoverPromptFailure, err)
 			}
 
 			return marshalledResult(coverPromptOutput{

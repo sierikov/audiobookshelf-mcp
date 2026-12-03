@@ -245,7 +245,7 @@ func generateCovers(art CoverArtService) ServerTool {
 				ReferenceImageID: refs[0], ReferenceItemID: refs[1],
 			})
 			if err != nil {
-				return errResult(generateCoversFailure + err.Error())
+				return failure(generateCoversFailure, err)
 			}
 
 			return coverArtResult(res)
@@ -295,7 +295,7 @@ func cleanCover(art CoverArtService) ServerTool {
 
 			res, err := art.Clean(ctx, itemID, instructions, service.CoverModel(model))
 			if err != nil {
-				return errResult(cleanCoverFailure + err.Error())
+				return failure(cleanCoverFailure, err)
 			}
 
 			return coverArtResult(res)

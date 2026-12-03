@@ -74,17 +74,6 @@ func itemOfType(li abs.LibraryItem, mediaType string) (Item, bool) {
 	return it, err == nil
 }
 
-// itemsOfType keeps the decodable items of one media type; nil when none.
-func itemsOfType(lis []abs.LibraryItem, mediaType string) []Item {
-	var items []Item
-	for _, li := range lis {
-		if it, ok := itemOfType(li, mediaType); ok {
-			items = append(items, it)
-		}
-	}
-	return items
-}
-
 func toProgress(p abs.MediaProgress) Progress {
 	return Progress{
 		Fraction:    p.Progress,

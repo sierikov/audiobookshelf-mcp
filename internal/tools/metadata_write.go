@@ -21,7 +21,8 @@ type previousOutput[P any] struct {
 // writeFailure is the error result of a write tool. If the service saved some
 // books before failing it also returned them, and the error then ends with
 // their previous values, so the caller can undo; with no books it is just
-// the prefix and the error.
+// the prefix and the error. A 401 or a 403 adds its hint on a last line, after
+// the previous values.
 func writeFailure[P any](prefix string, err error, previous []previousOutput[P]) (*mcp.CallToolResult, error) {
 	msg := prefix + err.Error()
 	if len(previous) > 0 {
@@ -29,7 +30,7 @@ func writeFailure[P any](prefix string, err error, previous []previousOutput[P])
 			msg += "; previous values: " + string(data)
 		}
 	}
-	return errResult(msg)
+	return errResult(withHint(msg, err))
 }
 
 // listChangeOutput is one book's outcome of a list tool. The add tools set

@@ -145,6 +145,9 @@ func serve(ctx context.Context) error {
 
 	if checker != nil {
 		// The answer is only for the next start, so its error has nowhere to go.
+		// It needs no recover: the one outside text it reads is GitHub's JSON,
+		// decoded into a struct of one string, and the cache file, decoded the
+		// same way, and neither can panic.
 		go func() { _ = checker.Refresh(ctx) }()
 	}
 

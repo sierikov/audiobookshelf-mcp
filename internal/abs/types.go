@@ -201,13 +201,30 @@ type ItemStats struct {
 	MediaMetadata json.RawMessage `json:"mediaMetadata,omitempty"`
 }
 
-// Author represents an Audiobookshelf author.
+// Author represents an Audiobookshelf author, as GET /api/authors/:id returns
+// it. The books come only when the request asked for them with
+// include=items, and the grouping by series with include=series on top of
+// that. The endpoint sends no book count: that is only in a library's author
+// listing.
+//
+// LibraryItems is nil when the response has no list of items, which says the
+// server did not take include=items. A list that is there but empty is an
+// author without books.
 type Author struct {
-	ID           string        `json:"id"`
-	Name         string        `json:"name"`
-	Description  string        `json:"description,omitempty"`
-	NumBooks     int           `json:"numBooks,omitempty"`
-	LibraryItems []LibraryItem `json:"libraryItems,omitempty"`
+	ID           string         `json:"id"`
+	Name         string         `json:"name"`
+	Description  string         `json:"description,omitempty"`
+	LibraryItems []LibraryItem  `json:"libraryItems"`
+	Series       []AuthorSeries `json:"series,omitempty"`
+}
+
+// AuthorSeries is one series an author's books are in, with those books.
+// Each item carries its place in this series: its media metadata has a single
+// series with the book's sequence.
+type AuthorSeries struct {
+	ID    string        `json:"id"`
+	Name  string        `json:"name"`
+	Items []LibraryItem `json:"items"`
 }
 
 // Series represents a book series. Progress is set when the request asked

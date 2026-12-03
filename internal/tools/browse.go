@@ -52,7 +52,7 @@ func listSeries(svc BrowseService) ServerTool {
 
 			res, err := svc.ListSeries(ctx, libraryID, page)
 			if err != nil {
-				return errResult("failed to list series: " + err.Error())
+				return failure("failed to list series: ", err)
 			}
 
 			series := make([]seriesSummary, 0, len(res.Series))
@@ -107,7 +107,7 @@ func getSeries(svc BrowseService) ServerTool {
 
 			s, err := svc.Series(ctx, seriesID)
 			if err != nil {
-				return errResult("failed to get series: " + err.Error())
+				return failure("failed to get series: ", err)
 			}
 
 			detail := seriesDetail{ID: s.ID, Name: s.Name, Description: s.Description, Books: make([]seriesBook, 0, len(s.Books))}
@@ -119,12 +119,24 @@ func getSeries(svc BrowseService) ServerTool {
 	}
 }
 
+// authorBook is a book of an author, as compact as a list line can be: its ID
+// for get_item, its title, the series it is in with its number there, and its
+// duration.
+type authorBook struct {
+	ID       string         `json:"id"`
+	Title    string         `json:"title"`
+	Series   []seriesOutput `json:"series,omitempty"`
+	Duration string         `json:"duration,omitempty"`
+}
+
+// authorDetail is an author as get_author shows them. NumBooks is the number
+// of books listed.
 type authorDetail struct {
-	ID          string               `json:"id"`
-	Name        string               `json:"name"`
-	Description string               `json:"description,omitempty"`
-	NumBooks    int                  `json:"numBooks"`
-	Books       []libraryItemSummary `json:"books,omitempty"`
+	ID          string       `json:"id"`
+	Name        string       `json:"name"`
+	Description string       `json:"description,omitempty"`
+	NumBooks    int          `json:"numBooks"`
+	Books       []authorBook `json:"books,omitempty"`
 }
 
 func getAuthor(svc BrowseService) ServerTool {
@@ -132,14 +144,14 @@ func getAuthor(svc BrowseService) ServerTool {
 		Toolset: metaBrowse,
 		Tool: mcp.Tool{
 			Name:        "get_author",
-			Description: "Get details about an author including their books",
+			Description: "Get details about an author including their books, each with its series and its number in the series when it has one",
 			Annotations: readAnnotations(),
 			InputSchema: &jsonschema.Schema{
 				Type: "object",
 				Properties: map[string]*jsonschema.Schema{
 					"authorId": {
 						Type:        "string",
-						Description: "Author ID",
+						Description: "Author ID (from search_library)",
 					},
 				},
 				Required: []string{"authorId"},
@@ -153,12 +165,14 @@ func getAuthor(svc BrowseService) ServerTool {
 
 			a, err := svc.Author(ctx, authorID)
 			if err != nil {
-				return errResult("failed to get author: " + err.Error())
+				return failure("failed to get author: ", err)
 			}
 
-			detail := authorDetail{ID: a.ID, Name: a.Name, Description: a.Description, NumBooks: a.NumBooks}
+			detail := authorDetail{ID: a.ID, Name: a.Name, Description: a.Description, NumBooks: len(a.Books)}
 			for _, b := range a.Books {
-				detail.Books = append(detail.Books, toLibraryItemSummary(b))
+				detail.Books = append(detail.Books, authorBook{
+					ID: b.ID, Title: b.Title, Series: toSeriesOutput(b.Series), Duration: itemDuration(b.Item),
+				})
 			}
 			return marshalledResult(detail)
 		},
@@ -201,7 +215,7 @@ func listCollections(svc BrowseService) ServerTool {
 
 			res, err := svc.Collections(ctx, libraryID, page)
 			if err != nil {
-				return errResult("failed to list collections: " + err.Error())
+				return failure("failed to list collections: ", err)
 			}
 
 			collections := make([]collectionSummary, 0, len(res.Collections))

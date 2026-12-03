@@ -3,6 +3,7 @@ package service
 import (
 	"cmp"
 	"context"
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -95,19 +96,46 @@ func compareSeriesBooks(a, b SeriesBook) int {
 	return strings.Compare(a.Title, b.Title)
 }
 
-// Author returns an author with their decodable books.
+// Author returns an author with their decodable books, each with the series
+// it is in. A response without a list of books is an error rather than an
+// author without books: it says Audiobookshelf did not take the request for
+// the books, and a count of zero would be wrong.
 func (s *Browse) Author(ctx context.Context, authorID string) (AuthorDetail, error) {
 	a, err := s.api.Author(ctx, authorID)
 	if err != nil {
 		return AuthorDetail{}, err
 	}
-	return AuthorDetail{
-		ID:          a.ID,
-		Name:        a.Name,
-		Description: a.Description,
-		NumBooks:    a.NumBooks,
-		Books:       itemsOfType(a.LibraryItems, abs.MediaTypeBook),
-	}, nil
+	if a.LibraryItems == nil {
+		return AuthorDetail{}, fmt.Errorf("author %s: Audiobookshelf sent no list of books", authorID)
+	}
+	places := seriesPlaces(a.Series)
+	books := make([]AuthorBook, 0, len(a.LibraryItems))
+	for _, li := range a.LibraryItems {
+		if it, ok := itemOfType(li, abs.MediaTypeBook); ok {
+			books = append(books, AuthorBook{Item: it, Series: places[li.ID]})
+		}
+	}
+	return AuthorDetail{ID: a.ID, Name: a.Name, Description: a.Description, Books: books}, nil
+}
+
+// seriesPlaces returns where each book of an author's series groups stands,
+// by item ID: the groups in the order Audiobookshelf sent them, so a book in
+// several series has one entry for each. In a group each book's metadata
+// carries just that series, with the book's sequence in it.
+func seriesPlaces(groups []abs.AuthorSeries) map[string][]SeriesEntry {
+	places := make(map[string][]SeriesEntry)
+	for _, g := range groups {
+		for _, li := range g.Items {
+			entry := SeriesEntry{Name: g.Name}
+			if b, err := li.AsBook(); err == nil {
+				if i := slices.IndexFunc(b.Metadata.Series, func(r abs.SeriesRef) bool { return r.ID == g.ID }); i >= 0 {
+					entry.Sequence = b.Metadata.Series[i].Sequence
+				}
+			}
+			places[li.ID] = append(places[li.ID], entry)
+		}
+	}
+	return places
 }
 
 // Collections returns one page of a library's collections with their book counts.

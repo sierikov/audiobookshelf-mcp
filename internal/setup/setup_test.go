@@ -13,6 +13,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"unicode/utf8"
 
@@ -1307,6 +1308,23 @@ func TestVerifyWith(t *testing.T) {
 
 		require.ErrorContains(t, err, "401")
 		assert.NotContains(t, err.Error(), "wrong-token")
+	})
+	t.Run("a redirect is reported with where it leads, and not followed", func(t *testing.T) {
+		var targetRequests atomic.Int32
+		target := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { targetRequests.Add(1) }))
+		t.Cleanup(target.Close)
+		redirecting := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Location", target.URL+"/api/me?x=1")
+			w.WriteHeader(http.StatusMovedPermanently)
+		}))
+		t.Cleanup(redirecting.Close)
+
+		_, err := VerifyWith(t.Context(), redirecting.URL, abstest.Token)
+
+		require.EqualError(t, err, "checking the token: Audiobookshelf answered with a redirect to "+target.URL+
+			"; set the server URL to that address (for example its https URL) by running audiobookshelf-mcp setup")
+		assert.NotContains(t, err.Error(), abstest.Token)
+		assert.Zero(t, targetRequests.Load(), "the target is never asked, so it never sees the token")
 	})
 	t.Run("nothing listening", func(t *testing.T) {
 		dead := abstest.NewServer(t, nil)

@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 
 	"github.com/sierikov/audiobookshelf-mcp/internal/service"
@@ -55,6 +56,12 @@ func TestSearchLibrary(t *testing.T) {
 		{"type":"podcast","id":"pod-1","title":"Dune Pod","author":"Fans"},
 		{"type":"author","id":"a-1","title":"Frank Herbert"}
 	]`, result)
+}
+
+func TestSearchLibrary_DescriptionSendsAnAuthorsIDToGetAuthor(t *testing.T) {
+	desc := findTool(LibraryTools(NewMockLibraryService(t)), "search_library").Tool.Description
+
+	assert.Contains(t, desc, "An author result's id goes to get_author for that author's books.")
 }
 
 func TestSearchLibrary_PassesLimit(t *testing.T) {

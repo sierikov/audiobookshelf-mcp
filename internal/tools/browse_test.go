@@ -111,24 +111,40 @@ func TestGetSeries_Errors(t *testing.T) {
 func TestGetAuthor(t *testing.T) {
 	svc := NewMockBrowseService(t)
 	svc.EXPECT().Author(mock.Anything, "a-1").Return(service.AuthorDetail{
-		ID: "a-1", Name: "Terry Pratchett", Description: "English author", NumBooks: 41,
-		Books: []service.Item{book("b1", "Guards! Guards!", "Terry Pratchett", 10*time.Hour)},
+		ID: "a-1", Name: "Terry Pratchett", Description: "English author",
+		Books: []service.AuthorBook{
+			{
+				Item:   book("b1", "Guards! Guards!", "Terry Pratchett", 10*time.Hour),
+				Series: []service.SeriesEntry{{Name: "Discworld", Sequence: "8"}, {Name: "City Watch", Sequence: "1"}},
+			},
+			{Item: book("b2", "Nation", "Terry Pratchett", 5*time.Hour)},
+			{Item: book("b3", "Snuff", "Terry Pratchett", 9*time.Hour), Series: []service.SeriesEntry{{Name: "Discworld"}}},
+		},
 	}, nil)
 
 	result := call(t, BrowseTools(svc), "get_author", map[string]any{"authorId": "a-1"})
 
-	assertJSON(t, `{"id":"a-1","name":"Terry Pratchett","description":"English author","numBooks":41,"books":[
-		{"id":"b1","mediaType":"book","title":"Guards! Guards!","author":"Terry Pratchett","duration":"10h 0m"}
+	assertJSON(t, `{"id":"a-1","name":"Terry Pratchett","description":"English author","numBooks":3,"books":[
+		{"id":"b1","title":"Guards! Guards!","series":[{"name":"Discworld","sequence":"8"},{"name":"City Watch","sequence":"1"}],"duration":"10h 0m"},
+		{"id":"b2","title":"Nation","duration":"5h 0m"},
+		{"id":"b3","title":"Snuff","series":[{"name":"Discworld"}],"duration":"9h 0m"}
 	]}`, result)
 }
 
 func TestGetAuthor_WithoutBooksOmitsBooks(t *testing.T) {
 	svc := NewMockBrowseService(t)
-	svc.EXPECT().Author(mock.Anything, "a-1").Return(service.AuthorDetail{ID: "a-1", Name: "Nobody"}, nil)
+	svc.EXPECT().Author(mock.Anything, "a-1").Return(service.AuthorDetail{ID: "a-1", Name: "Nobody", Books: []service.AuthorBook{}}, nil)
 
 	result := call(t, BrowseTools(svc), "get_author", map[string]any{"authorId": "a-1"})
 
 	assertJSON(t, `{"id":"a-1","name":"Nobody","numBooks":0}`, result)
+}
+
+func TestGetAuthor_Description(t *testing.T) {
+	tool := findTool(BrowseTools(NewMockBrowseService(t)), "get_author")
+
+	assert.Contains(t, tool.Tool.Description, "each with its series and its number in the series when it has one")
+	assert.Equal(t, "Author ID (from search_library)", schemaOf(t, "get_author").Properties["authorId"].Description)
 }
 
 func TestGetAuthor_Error(t *testing.T) {

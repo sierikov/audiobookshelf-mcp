@@ -1,8 +1,11 @@
 .claude
-.gitignore
 .idea
 .vscode
+.DS_Store
+.env
 *.log
 *.tmp
+*.mcpb
 dist/
+/audiobookshelf-mcp
 /mcp-publisher
