@@ -26,7 +26,17 @@ type Client struct {
 	baseURL    string
 	token      string
 	httpClient *http.Client
+	// streamClient reads audio files, which can take longer than any fixed
+	// limit, so only its wait for the response headers is bounded.
+	streamClient *http.Client
 }
+
+const (
+	// requestTimeout bounds an API request, body included.
+	requestTimeout = 15 * time.Second
+	// streamHeaderTimeout bounds the wait for the headers of an audio file.
+	streamHeaderTimeout = 15 * time.Second
+)
 
 // NewClient creates a client for the Audiobookshelf instance at baseURL,
 // authenticating with the given API token. The client follows no redirect: the
@@ -34,17 +44,32 @@ type Client struct {
 // [*RedirectError], the place it points to is never asked, and a write is
 // never sent again to another address.
 func NewClient(baseURL, token string) *Client {
+	noRedirect := func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	return &Client{
 		baseURL: strings.TrimRight(baseURL, "/"),
 		token:   token,
 		httpClient: &http.Client{
-			Timeout:   15 * time.Second,
-			Transport: withheldLocation{base: http.DefaultTransport},
-			CheckRedirect: func(*http.Request, []*http.Request) error {
-				return http.ErrUseLastResponse
-			},
+			Timeout:       requestTimeout,
+			Transport:     withheldLocation{base: http.DefaultTransport},
+			CheckRedirect: noRedirect,
+		},
+		streamClient: &http.Client{
+			Transport:     withheldLocation{base: streamTransport()},
+			CheckRedirect: noRedirect,
 		},
 	}
+}
+
+// streamTransport returns the default transport with the wait for response
+// headers bounded by [streamHeaderTimeout].
+func streamTransport() http.RoundTripper {
+	t, ok := http.DefaultTransport.(*http.Transport)
+	if !ok {
+		return http.DefaultTransport
+	}
+	t = t.Clone()
+	t.ResponseHeaderTimeout = streamHeaderTimeout
+	return t
 }
 
 // savedLocationHeader is where [withheldLocation] keeps the Location of a

@@ -38,6 +38,8 @@ audiobookshelf-mcp setup
 
 The Go bin directory (`$(go env GOPATH)/bin`, or `$GOBIN` if you set it) must be on your `PATH` for `audiobookshelf-mcp setup` to work.
 
+**ffmpeg** is optional. Only `detect_chapter_breaks`, which finds chapter starts from pauses in the audio, uses it; every other tool works without it. Install it with `brew install ffmpeg` (macOS) or `sudo apt install ffmpeg` (Debian, Ubuntu). The server looks for it on the `PATH`, then in `/opt/homebrew/bin`, `/usr/local/bin` and `/usr/bin`, since apps such as Claude Desktop start it with a short `PATH`. If it's somewhere else, set `AUDIOBOOKSHELF_MCP_FFMPEG` to its path.
+
 `setup` asks for:
 
 1. Your Audiobookshelf URL and API token (Settings → Users → your user → **API Token**). The token is hidden as you type. `setup` checks them and prints `Connected to … as …`.
@@ -116,6 +118,7 @@ Environment variables override the file. Re-run `setup` to change the token or t
 | `AUDIOBOOKSHELF_TOKEN` | Unless saved by `setup` | — | API token from Settings → Users |
 | `AUDIOBOOKSHELF_TOOLSETS` | No | `libraries,items,playback` | Comma-separated toolsets to enable: `libraries`, `items`, `playback`, `browse`, `chapters`, `metadata`, `covers`. Use `all` to enable everything, including the `chapters`, `metadata` and `covers` write tools. |
 | `AUDIOBOOKSHELF_MCP_GEMINI_API_KEY` | No | — | Google Gemini API key that pays for made covers. Without one, `generate_covers` and `clean_cover` are not offered. `GEMINI_API_KEY` is never read. |
+| `AUDIOBOOKSHELF_MCP_FFMPEG` | No | — | Path to ffmpeg, for `detect_chapter_breaks`, when it isn't on the `PATH` or in `/opt/homebrew/bin`, `/usr/local/bin` or `/usr/bin` |
 
 ## Tools
 
@@ -136,6 +139,7 @@ Environment variables override the file. Re-run `setup` to change the token or t
 | `get_chapters` | A book's chapters, duration and audio files | chapters |
 | `search_audible` | Find matching Audible editions, closest runtime first | chapters |
 | `get_audible_chapters` | Audible's chapter list for an ASIN | chapters |
+| `detect_chapter_breaks` | Find the longest pauses in a book's audio, likely chapter starts, with ffmpeg; up to 30 minutes of audio a call | chapters |
 | `set_chapters` | Replace all of a book's chapters (writes) | chapters |
 | `rename_chapters` | Rename chapters, keeping their timestamps (writes) | chapters |
 | `get_metadata_overview` | Count every genre, tag and language in a library, and the books missing them | metadata |
@@ -157,6 +161,8 @@ Default toolsets: `libraries`, `items`, `playback`. The `browse`, `chapters`, `m
 ### Fixing chapters
 
 With the `chapters` toolset enabled, ask things like *"Fix the chapters for Katabasis"*. The assistant reads the book's current chapters, searches Audible for the edition whose runtime matches your files, fetches its chapters, replaces generic titles ("Chapter 1, 2, 3") with real ones, and shows you the list before saving. When Audible has no match, it can build the list from its own research or from timestamps you give it. Every save returns the previous chapters, so a change can be undone, as long as those old chapters were valid (old chapters that run past the end of the book, for example, cannot be saved back).
+
+Many books come as audio files cut at fixed lengths, with one "chapter" per file. `detect_chapter_breaks` finds the pauses in the audio instead, and the likely chapter starts they make, since a narrator nearly always pauses longer before a new chapter. The assistant compares them with the book's real chapter count and titles, from a table of contents or Audible, and shows you the list before `set_chapters` saves it. One call reads at most 30 minutes of audio, so a longer book is done in parts: the assistant scans 30 minutes, shows you that part's candidates, saves the chapters you agree on, and moves on to the next part, which each result names. It can also scan just around the times where chapters are expected. It writes nothing, and needs [ffmpeg](#quick-start).
 
 ### Cleaning up genres, tags and descriptions
 
@@ -317,7 +323,7 @@ Add to `~/.config/opencode/config.json`:
 
 The default toolsets are **read-only**. Three opt-in toolsets write, and all need an API token whose user has the **Update** permission in Audiobookshelf; `set_cover` also needs the **Upload** permission. None needs admin.
 
-- `chapters`: `set_chapters` and `rename_chapters` replace a book's chapters. They are annotated as destructive so MCP clients ask before running them, and return the previous chapters so a change can be undone when those old chapters were valid.
+- `chapters`: `set_chapters` and `rename_chapters` replace a book's chapters. They are annotated as destructive so MCP clients ask before running them, and return the previous chapters so a change can be undone when those old chapters were valid. `detect_chapter_breaks` only reads: ffmpeg gets the audio from a proxy on `127.0.0.1`, which lives for one call, answers only at a random path, and adds the token itself, so the token is never on a command line.
 - `metadata`: `add_genres`, `remove_genres`, `add_tags` and `remove_tags` add and remove genres and tags, and `update_items` sets language, subtitle, description, series, authors and narrators. The remove tools and `update_items` are annotated as destructive. Every write can be undone, except what the text checks below refuse: the list tools by calling the opposite tool with each book's `added` or `removed` values, `update_items` by passing the `previous` values it returns. Audiobookshelf can limit what a user sees by tag, so `add_tags` and `remove_tags` can change what a restricted user, such as a kids account, can see.
 - `covers`: `search_covers` only reads, but it downloads the candidate images itself, from addresses the cover source chose or the assistant found on the web. A download carries no Audiobookshelf token or other credentials, takes at most 15 seconds, follows at most 3 redirects (to `http` or `https` addresses only), accepts only a JPEG, PNG, WebP or GIF of at most 2 MiB, and is never written to disk. `set_cover` replaces a book's cover with the image at a web address. That is final, because Audiobookshelf deletes the old cover file, so it is annotated as destructive and tells the assistant to show you the old and new covers side by side and get your yes first. With a Gemini API key, `generate_covers` and `clean_cover` send data to Google. Google receives the book's title, or the other title text the assistant gives for a cover, its author and genres, the style and premise the assistant writes, and, for a series or a cleaning, a reference image or the current cover. A cleaning sends no title, author or genres, only the current cover and what to change. A cover costs about $0.16 with Nano Banana Pro and about $0.07 with Nano Banana 2.1. The tool text tells the assistant to say the count and cost and to get your yes before each call. The key goes only in the `x-goog-api-key` header to Google. It never goes in a URL, an error, a result or the output of `setup`, and never into an agent's config. Made images stay in memory.
 

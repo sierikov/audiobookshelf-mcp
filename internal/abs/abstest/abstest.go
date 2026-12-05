@@ -3,12 +3,14 @@
 package abstest
 
 import (
+	"bytes"
 	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"sync"
 	"testing"
+	"time"
 )
 
 // Token is the bearer token the fake server accepts.
@@ -23,6 +25,14 @@ type Raw struct {
 	Body        []byte
 }
 
+// File is a route value served as a file, with [http.ServeContent]: it
+// honours Range and HEAD, as Audiobookshelf's sendFile does, and takes its
+// content type from Name's extension.
+type File struct {
+	Name string
+	Data []byte
+}
+
 // Server is a fake Audiobookshelf API that answers each path with canned JSON.
 type Server struct {
 	*httptest.Server
@@ -35,8 +45,8 @@ type Server struct {
 	paths    []string
 }
 
-// NewServer starts a fake API serving routes (URL path → JSON value, or a
-// [Raw] response).
+// NewServer starts a fake API serving routes (URL path → JSON value, a
+// [Raw] response, or a [File]).
 // Requests without the bearer Token get 401, unknown paths get 404.
 // The server is closed when the test ends.
 func NewServer(tb testing.TB, routes map[string]any) *Server {
@@ -62,6 +72,10 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	resp, ok := s.routes[r.URL.Path]
 	if !ok {
 		http.Error(w, "not found", http.StatusNotFound)
+		return
+	}
+	if f, ok := resp.(File); ok {
+		http.ServeContent(w, r, f.Name, time.Time{}, bytes.NewReader(f.Data))
 		return
 	}
 	if raw, ok := resp.(Raw); ok {
@@ -196,6 +210,14 @@ func Chapter(id int, start, end float64, title string) map[string]any {
 // timeline. Audiobookshelf puts the file name in the track's title.
 func Track(index int, filename string, startOffset, duration float64) map[string]any {
 	return map[string]any{"index": index, "title": filename, "startOffset": startOffset, "duration": duration}
+}
+
+// AudioTrack builds an audio track fixture with the path its file is read
+// from, /api/items/<id>/file/<ino> in Audiobookshelf.
+func AudioTrack(index int, filename string, startOffset, duration float64, contentURL string) map[string]any {
+	track := Track(index, filename, startOffset, duration)
+	track["contentUrl"] = contentURL
+	return track
 }
 
 // BookWithChapters builds an expanded book item with an ASIN, chapters and

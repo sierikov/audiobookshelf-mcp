@@ -12,6 +12,7 @@ package service
 
 import (
 	"context"
+	"net/http"
 
 	"github.com/sierikov/audiobookshelf-mcp/internal/abs"
 	"github.com/sierikov/audiobookshelf-mcp/internal/gemini"
@@ -55,6 +56,7 @@ type ChaptersAPI interface {
 	SearchBooks(ctx context.Context, provider, title, author, itemID string) ([]abs.BookMatch, error)
 	AudibleChapters(ctx context.Context, asin, region string) (abs.AudibleChapters, error)
 	SaveChapters(ctx context.Context, itemID string, chapters []abs.Chapter) (bool, error)
+	OpenAudio(ctx context.Context, method, contentURL, byteRange string) (*http.Response, error)
 }
 
 var _ ChaptersAPI = (*abs.Client)(nil)

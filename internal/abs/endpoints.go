@@ -3,12 +3,14 @@ package abs
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"mime/multipart"
 	"net/http"
 	"net/textproto"
 	"net/url"
 	"strconv"
+	"strings"
 )
 
 // Libraries lists all libraries the token can see.
@@ -147,6 +149,44 @@ func (c *Client) AudibleChapters(ctx context.Context, asin, region string) (Audi
 		return AudibleChapters{}, fmt.Errorf("ABS API: %s", resp.Error)
 	}
 	return resp.AudibleChapters, nil
+}
+
+// audioPathPrefix starts the path of every audio file a book's tracks name.
+const audioPathPrefix = "/api/items/"
+
+// OpenAudio reads the audio file at contentURL, the [AudioTrack.ContentURL]
+// of one of a book's tracks, with a GET or a HEAD request, and asks for
+// byteRange, the value of a Range header, when it is set. Audiobookshelf
+// serves the file with Express's sendFile, which honours Range.
+//
+// A response with status 200, 206 or 416 is returned as it is, with its body
+// open for the caller to read and close; no timeout bounds the body, only the
+// wait for its headers, so ctx should end the read. Any other status is a
+// [*StatusError], or a [*RedirectError] for a redirect, which is never
+// followed. A contentURL that is not a path under /api/items/ is an error,
+// and no request is made: the token goes to the server the user named alone.
+func (c *Client) OpenAudio(ctx context.Context, method, contentURL, byteRange string) (*http.Response, error) {
+	if !strings.HasPrefix(contentURL, audioPathPrefix) {
+		return nil, errors.New("the track has no audio file path under " + audioPathPrefix)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+contentURL, http.NoBody)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Authorization", "Bearer "+c.token)
+	if byteRange != "" {
+		req.Header.Set("Range", byteRange)
+	}
+	resp, err := c.streamClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("request failed: %w", err)
+	}
+	switch resp.StatusCode {
+	case http.StatusOK, http.StatusPartialContent, http.StatusRequestedRangeNotSatisfiable:
+		return resp, nil
+	}
+	defer func() { _ = resp.Body.Close() }()
+	return nil, c.statusError(resp)
 }
 
 // SaveChapters replaces all of an item's chapters and reports whether

@@ -101,6 +101,36 @@ func TestRegister_RejectsArgumentsTheSchemaDoesNotAllow(t *testing.T) {
 			[]string{"invalid arguments for search_covers:", "/properties/urls", "minItems"}},
 		{"too many cover urls", "search_covers", map[string]any{"itemId": "li_1", "urls": manyIDs(6)},
 			[]string{"invalid arguments for search_covers:", "/properties/urls", "maxItems"}},
+		{"no times to scan around", "detect_chapter_breaks", map[string]any{"itemId": "li_1", "around": []any{}},
+			[]string{"invalid arguments for detect_chapter_breaks:", "/properties/around", "minItems"}},
+		{"too many times to scan around", "detect_chapter_breaks", map[string]any{"itemId": "li_1", "around": manyTimes(61)},
+			[]string{"invalid arguments for detect_chapter_breaks:", "/properties/around", "maxItems"}},
+		{"a negative time to scan around", "detect_chapter_breaks", map[string]any{"itemId": "li_1", "around": []any{-5}},
+			[]string{"invalid arguments for detect_chapter_breaks:", "/properties/around/items", "minimum"}},
+		{"a negative from", "detect_chapter_breaks", map[string]any{"itemId": "li_1", "from": -1},
+			[]string{"invalid arguments for detect_chapter_breaks:", "/properties/from", "minimum"}},
+		{"to of zero", "detect_chapter_breaks", map[string]any{"itemId": "li_1", "to": 0},
+			[]string{"invalid arguments for detect_chapter_breaks:", "/properties/to", "exclusiveMinimum"}},
+		{"radius under 10", "detect_chapter_breaks", map[string]any{"itemId": "li_1", "around": []any{60}, "radius": 9.5},
+			[]string{"invalid arguments for detect_chapter_breaks:", "/properties/radius", "minimum"}},
+		{"radius over 600", "detect_chapter_breaks", map[string]any{"itemId": "li_1", "around": []any{60}, "radius": 601},
+			[]string{"invalid arguments for detect_chapter_breaks:", "/properties/radius", "maximum"}},
+		{"minPause under 0.3", "detect_chapter_breaks", map[string]any{"itemId": "li_1", "minPause": 0.2},
+			[]string{"invalid arguments for detect_chapter_breaks:", "/properties/minPause", "minimum"}},
+		{"minPause over 10", "detect_chapter_breaks", map[string]any{"itemId": "li_1", "minPause": 11},
+			[]string{"invalid arguments for detect_chapter_breaks:", "/properties/minPause", "maximum"}},
+		{"noiseDb under -70", "detect_chapter_breaks", map[string]any{"itemId": "li_1", "noiseDb": -71},
+			[]string{"invalid arguments for detect_chapter_breaks:", "/properties/noiseDb", "minimum"}},
+		{"noiseDb over -10", "detect_chapter_breaks", map[string]any{"itemId": "li_1", "noiseDb": -5},
+			[]string{"invalid arguments for detect_chapter_breaks:", "/properties/noiseDb", "maximum"}},
+		{"count of zero", "detect_chapter_breaks", map[string]any{"itemId": "li_1", "count": 0},
+			[]string{"invalid arguments for detect_chapter_breaks:", "/properties/count", "minimum"}},
+		{"count over 500", "detect_chapter_breaks", map[string]any{"itemId": "li_1", "count": 501},
+			[]string{"invalid arguments for detect_chapter_breaks:", "/properties/count", "maximum"}},
+		{"fractional count", "detect_chapter_breaks", map[string]any{"itemId": "li_1", "count": 1.5},
+			[]string{"invalid arguments for detect_chapter_breaks:", `want "integer"`}},
+		{"time as clock text", "detect_chapter_breaks", map[string]any{"itemId": "li_1", "from": "1:00:00"},
+			[]string{"invalid arguments for detect_chapter_breaks:", `want "number"`}},
 		// null is an error until the strict-mode card decides it means "not given".
 		{"null limit", "find_items", map[string]any{"libraryId": "lib-1", "limit": nil},
 			[]string{"invalid arguments for find_items:", `has type "null"`}},
@@ -159,6 +189,15 @@ func manyCovers(n int) []any {
 		covers[i] = map[string]any{"itemId": fmt.Sprintf("li_%d", i), "style": "noir"}
 	}
 	return covers
+}
+
+// manyTimes returns n distinct book times, a minute apart.
+func manyTimes(n int) []any {
+	times := make([]any, n)
+	for i := range times {
+		times[i] = float64(60 * i)
+	}
+	return times
 }
 
 // manyIDs returns n distinct item ids.
@@ -223,6 +262,19 @@ func TestRegister_ValidCallsReachTheServices(t *testing.T) {
 					{Start: 0, Title: "Prologue"}, {Start: 90500 * time.Millisecond, Title: "One"},
 				}).Return(service.ChapterChange{}, nil)
 			}, ""},
+		{"detect_chapter_breaks", map[string]any{"itemId": "li_1", "around": []any{600, 1200.5}, "radius": 60, "minPause": 2.5, "noiseDb": -45, "count": 18},
+			func(s Services) {
+				s.Chapters.(*MockChapterService).EXPECT().DetectBreaks(mock.Anything, service.BreaksRequest{
+					ItemID: "li_1", Around: []time.Duration{10 * time.Minute, 1200500 * time.Millisecond},
+					Radius: time.Minute, MinPause: 2500 * time.Millisecond, NoiseDB: -45, Count: 18,
+				}).Return(service.ChapterBreaks{ID: "li_1"}, nil)
+			}, `"itemId":"li_1"`},
+		{"detect_chapter_breaks", map[string]any{"itemId": "li_1", "from": 0, "to": 3600},
+			func(s Services) {
+				s.Chapters.(*MockChapterService).EXPECT().DetectBreaks(mock.Anything, service.BreaksRequest{
+					ItemID: "li_1", To: time.Hour, Radius: 3 * time.Minute, MinPause: 1500 * time.Millisecond, NoiseDB: -35,
+				}).Return(service.ChapterBreaks{ID: "li_1"}, nil)
+			}, `"itemId":"li_1"`},
 		{"find_items", map[string]any{
 			"libraryId": "lib-1", "genre": "Fantasy", "tag": "to-read", "language": "English",
 			"missing": "description", "limit": 10, "page": 2, "detail": "full",
@@ -391,12 +443,25 @@ func exampleOf(s *jsonschema.Schema) any {
 	case s.Type == "array":
 		return []any{exampleOf(s.Items)}
 	case s.Type == "number", s.Type == "integer":
-		return 1.0
+		return exampleNumber(s)
 	case s.Type == "boolean":
 		return true
 	default:
 		return "x"
 	}
+}
+
+// exampleNumber returns 1, or the nearest bound when the schema's range
+// leaves 1 out.
+func exampleNumber(s *jsonschema.Schema) float64 {
+	n := 1.0
+	if s.Minimum != nil {
+		n = max(n, *s.Minimum)
+	}
+	if s.Maximum != nil {
+		n = min(n, *s.Maximum)
+	}
+	return n
 }
 
 // schemaOf returns the input schema of the named tool.

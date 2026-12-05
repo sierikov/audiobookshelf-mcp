@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"mime"
 	"mime/multipart"
@@ -282,6 +283,87 @@ func TestItem_DecodesChaptersTracksAndASIN(t *testing.T) {
 	assert.Equal(t, "B002V1OF70", book.Metadata.ASIN)
 	assert.Equal(t, []abs.Chapter{{ID: 0, Start: 0, End: 600, Title: "Opening"}}, book.Chapters)
 	assert.Equal(t, []abs.AudioTrack{{Index: 1, Title: "m001.mp3", StartOffset: 0, Duration: 3600}}, book.Tracks)
+}
+
+func TestItem_DecodesTheTrackContentURL(t *testing.T) {
+	c, _ := newClient(t, map[string]any{"/api/items/item-1": abstest.BookWithChapters(
+		"item-1", "Dune", "Frank Herbert", "", 3600, nil,
+		[]any{abstest.AudioTrack(1, "m001.mp3", 0, 3600, "/api/items/item-1/file/123")},
+	)})
+
+	item, err := c.Item(t.Context(), "item-1")
+
+	require.NoError(t, err)
+	book, err := item.AsBook()
+	require.NoError(t, err)
+	require.Len(t, book.Tracks, 1)
+	assert.Equal(t, "/api/items/item-1/file/123", book.Tracks[0].ContentURL)
+}
+
+func TestOpenAudio_SendsTheTokenAndRangeAndReturnsThePart(t *testing.T) {
+	c, srv := newClient(t, map[string]any{
+		"/api/items/item-1/file/123": abstest.File{Name: "m001.mp3", Data: []byte("0123456789")},
+	})
+
+	resp, err := c.OpenAudio(t.Context(), http.MethodGet, "/api/items/item-1/file/123", "bytes=2-5")
+
+	require.NoError(t, err)
+	defer func() { _ = resp.Body.Close() }()
+	body, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusPartialContent, resp.StatusCode)
+	assert.Equal(t, "2345", string(body))
+	assert.Equal(t, "bytes 2-5/10", resp.Header.Get("Content-Range"))
+	assert.Equal(t, "audio/mpeg", resp.Header.Get("Content-Type"))
+	req := srv.LastRequest()
+	assert.Equal(t, "Bearer "+abstest.Token, req.Header.Get("Authorization"))
+	assert.Equal(t, "bytes=2-5", req.Header.Get("Range"))
+	assert.Empty(t, req.URL.RawQuery, "the token is never in the URL")
+}
+
+func TestOpenAudio_HeadAndWholeFile(t *testing.T) {
+	c, srv := newClient(t, map[string]any{
+		"/api/items/item-1/file/123": abstest.File{Name: "m001.mp3", Data: []byte("0123456789")},
+	})
+
+	resp, err := c.OpenAudio(t.Context(), http.MethodHead, "/api/items/item-1/file/123", "")
+
+	require.NoError(t, err)
+	_ = resp.Body.Close()
+	assert.Equal(t, http.StatusOK, resp.StatusCode)
+	assert.Equal(t, "10", resp.Header.Get("Content-Length"))
+	assert.Equal(t, "bytes", resp.Header.Get("Accept-Ranges"))
+	assert.Equal(t, http.MethodHead, srv.LastRequest().Method)
+	assert.Empty(t, srv.LastRequest().Header.Get("Range"))
+}
+
+func TestOpenAudio_AnErrorStatusIsAStatusError(t *testing.T) {
+	c, _ := newClient(t, nil)
+
+	resp, err := c.OpenAudio(t.Context(), http.MethodGet, "/api/items/item-1/file/404", "bytes=0-")
+
+	assert.Nil(t, resp)
+	assert.Equal(t, http.StatusNotFound, statusOf(err))
+}
+
+// statusOf returns the status of a *abs.StatusError, or 0.
+func statusOf(err error) int {
+	if se, ok := errors.AsType[*abs.StatusError](err); ok {
+		return se.StatusCode
+	}
+	return 0
+}
+
+func TestOpenAudio_RefusesAPathOutsideTheItems(t *testing.T) {
+	c, srv := newClient(t, nil)
+
+	for _, contentURL := range []string{"", "@evil.example/x", "//evil.example/x", "/api/me", "https://evil.example/api/items/1"} {
+		resp, err := c.OpenAudio(t.Context(), http.MethodGet, contentURL, "")
+
+		assert.Nil(t, resp, contentURL)
+		require.EqualError(t, err, "the track has no audio file path under /api/items/", contentURL)
+	}
+	assert.Nil(t, srv.LastRequest(), "no request is made")
 }
 
 func TestSearchBooks(t *testing.T) {

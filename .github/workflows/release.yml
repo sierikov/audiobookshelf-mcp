@@ -65,6 +65,10 @@ jobs:
           go-version-file: go.mod
           cache: false   # a release never builds from a cache another run could have written
 
+      # The real-ffmpeg tests of detect_chapter_breaks fail without it in CI.
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+
       - name: Test
         run: go test ./...
 

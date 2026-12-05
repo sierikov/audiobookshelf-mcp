@@ -39,6 +39,7 @@ type ChapterService interface {
 	Get(ctx context.Context, itemID string) (service.BookChapters, error)
 	SearchAudible(ctx context.Context, itemID, region, title, author string) (service.AudibleSearch, error)
 	AudibleChapters(ctx context.Context, asin, region string) (service.AudibleChapters, error)
+	DetectBreaks(ctx context.Context, r service.BreaksRequest) (service.ChapterBreaks, error)
 	Set(ctx context.Context, itemID string, chapters []service.ChapterInput) (service.ChapterChange, error)
 	Rename(ctx context.Context, itemID string, titles []string) (service.ChapterChange, error)
 }

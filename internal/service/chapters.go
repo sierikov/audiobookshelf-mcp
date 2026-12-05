@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"io"
 	"math"
 	"slices"
 	"strings"
@@ -13,18 +14,27 @@ import (
 	"github.com/sierikov/audiobookshelf-mcp/internal/abs"
 )
 
-// Chapters reads a book's chapters, looks chapters up on Audible, and saves
-// new chapters after checking they make sense.
+// Chapters reads a book's chapters, looks chapters up on Audible, finds the
+// pauses in a book's audio, and saves new chapters after checking they make
+// sense.
 type Chapters struct {
 	api ChaptersAPI
 	// writeMu serializes writes. Each one reads the book, then saves chapters
 	// built from what it read, so two at once could lose one's change.
 	writeMu sync.Mutex
+	// findFFmpeg and runFFmpeg find and run ffmpeg for DetectBreaks: on this
+	// machine, or stand-ins in tests.
+	findFFmpeg func() (string, error)
+	runFFmpeg  func(ctx context.Context, path string, args []string, stderr io.Writer) error
+	// scanBudget is the time box of a scan from From to To, [ScanBudget]
+	// but for tests.
+	scanBudget time.Duration
 }
 
-// NewChapters creates a Chapters service backed by api.
+// NewChapters creates a Chapters service backed by api. DetectBreaks looks
+// for ffmpeg on this machine at each call, so one installed later is found.
 func NewChapters(api ChaptersAPI) *Chapters {
-	return &Chapters{api: api}
+	return &Chapters{api: api, findFFmpeg: systemFFmpeg, runFFmpeg: runCommand, scanBudget: ScanBudget}
 }
 
 // Get returns a book's chapters and audio files. Only books have chapters;

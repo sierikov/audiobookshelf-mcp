@@ -1046,6 +1046,72 @@ func (_c *MockChapterService_AudibleChapters_Call) RunAndReturn(run func(ctx con
 	return _c
 }
 
+// DetectBreaks provides a mock function for the type MockChapterService
+func (_mock *MockChapterService) DetectBreaks(ctx context.Context, r service.BreaksRequest) (service.ChapterBreaks, error) {
+	ret := _mock.Called(ctx, r)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DetectBreaks")
+	}
+
+	var r0 service.ChapterBreaks
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, service.BreaksRequest) (service.ChapterBreaks, error)); ok {
+		return returnFunc(ctx, r)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, service.BreaksRequest) service.ChapterBreaks); ok {
+		r0 = returnFunc(ctx, r)
+	} else {
+		r0 = ret.Get(0).(service.ChapterBreaks)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, service.BreaksRequest) error); ok {
+		r1 = returnFunc(ctx, r)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockChapterService_DetectBreaks_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DetectBreaks'
+type MockChapterService_DetectBreaks_Call struct {
+	*mock.Call
+}
+
+// DetectBreaks is a helper method to define mock.On call
+//   - ctx context.Context
+//   - r service.BreaksRequest
+func (_e *MockChapterService_Expecter) DetectBreaks(ctx interface{}, r interface{}) *MockChapterService_DetectBreaks_Call {
+	return &MockChapterService_DetectBreaks_Call{Call: _e.mock.On("DetectBreaks", ctx, r)}
+}
+
+func (_c *MockChapterService_DetectBreaks_Call) Run(run func(ctx context.Context, r service.BreaksRequest)) *MockChapterService_DetectBreaks_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 service.BreaksRequest
+		if args[1] != nil {
+			arg1 = args[1].(service.BreaksRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockChapterService_DetectBreaks_Call) Return(chapterBreaks service.ChapterBreaks, err error) *MockChapterService_DetectBreaks_Call {
+	_c.Call.Return(chapterBreaks, err)
+	return _c
+}
+
+func (_c *MockChapterService_DetectBreaks_Call) RunAndReturn(run func(ctx context.Context, r service.BreaksRequest) (service.ChapterBreaks, error)) *MockChapterService_DetectBreaks_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Get provides a mock function for the type MockChapterService
 func (_mock *MockChapterService) Get(ctx context.Context, itemID string) (service.BookChapters, error) {
 	ret := _mock.Called(ctx, itemID)

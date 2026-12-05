@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"net/http"
 	"sync"
 	"testing"
 	"time"
@@ -124,6 +125,10 @@ func (f *fakeChapterStore) SearchBooks(context.Context, string, string, string, 
 
 func (f *fakeChapterStore) AudibleChapters(context.Context, string, string) (abs.AudibleChapters, error) {
 	return abs.AudibleChapters{}, errNotFaked
+}
+
+func (f *fakeChapterStore) OpenAudio(context.Context, string, string, string) (*http.Response, error) {
+	return nil, errNotFaked
 }
 
 func TestChapters_SetAndRename_ConcurrentCallsKeepNewTimes(t *testing.T) {

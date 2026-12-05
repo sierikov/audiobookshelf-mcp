@@ -84,12 +84,14 @@ type Chapter struct {
 }
 
 // AudioTrack is one audio file of a book, placed on the book's timeline.
-// Times are in seconds; Title is the file name.
+// Times are in seconds; Title is the file name. ContentURL is the path the
+// file is read from, /api/items/<id>/file/<ino>, for [Client.OpenAudio].
 type AudioTrack struct {
 	Index       int     `json:"index"`
 	Title       string  `json:"title"`
 	StartOffset float64 `json:"startOffset"`
 	Duration    float64 `json:"duration"`
+	ContentURL  string  `json:"contentUrl,omitempty"`
 }
 
 // AuthorRef names one author of a book. ID is empty for an author that does

@@ -221,6 +221,13 @@ func TestClient_RedirectIsAnErrorAndNeverFollowed(t *testing.T) {
 			_, err := c.ItemCover(t.Context(), "li_1", 400)
 			return err
 		},
+		"an audio file": func(c *Client) error {
+			resp, err := c.OpenAudio(t.Context(), http.MethodGet, "/api/items/li_1/file/7", "bytes=0-")
+			if resp != nil {
+				_ = resp.Body.Close()
+			}
+			return err
+		},
 	}
 	for _, status := range statuses {
 		for name, request := range requests {

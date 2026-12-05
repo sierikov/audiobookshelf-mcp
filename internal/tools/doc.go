@@ -23,7 +23,8 @@
 //   - playback: listening stats, session history, per-item progress
 //   - browse: series, authors, and collections (opt-in, disabled by default)
 //   - chapters: read a book's chapters, find matching Audible editions and
-//     their chapters, and replace or rename chapters (opt-in, disabled by
+//     their chapters, find likely chapter starts from the pauses in a book's
+//     audio with ffmpeg, and replace or rename chapters (opt-in, disabled by
 //     default; writes)
 //   - metadata: survey genres, tags, language and descriptions across a
 //     library, find books by them, look a book up in a metadata source, and
@@ -51,7 +52,11 @@
 // The chapters toolset's set_chapters and rename_chapters tools replace a
 // book's chapters, are annotated destructive so clients ask before running
 // them, and return the previous chapters so a change can be undone when those
-// old chapters were valid.
+// old chapters were valid. Its detect_chapter_breaks only reads: ffmpeg gets
+// the audio from a proxy on the loopback address that lives for one call,
+// answers only under a random path, and adds the token to each request, so
+// the token is never on ffmpeg's command line, where other processes could
+// read it.
 //
 // The metadata toolset adds and removes genres and tags, and sets language,
 // subtitle, description, series, authors and narrators. Its remove tools and
