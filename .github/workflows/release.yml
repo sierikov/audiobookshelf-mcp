@@ -72,12 +72,27 @@ jobs:
       - name: Test
         run: go test ./...
 
+      # The text written for people goes above the changelog GoReleaser makes from the
+      # commits. Without it, the release has the changelog only.
+      - name: Find the release notes
+        id: notes
+        if: needs.tag.outputs.dry_run != 'true'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          file=.github/release-notes/$TAG.md
+          if [[ -f $file ]]; then
+            echo "args=--release-header=$file" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::$file is missing, so the release notes are the changelog only; add the text on the release"
+          fi
+
       - name: Release with GoReleaser
         if: needs.tag.outputs.dry_run != 'true'
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           version: v2.19.0
-          args: release --clean
+          args: release --clean ${{ steps.notes.outputs.args }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GORELEASER_CURRENT_TAG: ${{ github.ref_name }}

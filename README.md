@@ -346,11 +346,13 @@ What the write tools store is checked first, because that is where text from oth
 
 A release is a signed tag. The version comes from the tag, so there is nothing to bump in files: `manifest.json` and `server.json` keep the placeholder version `0.0.0-dev`, and the release stamps the real one.
 
+Before tagging, write what the release means for people who use the server in `.github/release-notes/vX.Y.Z.md` and commit it: what's new, what changes for them, and how to update. The release notes put that text first, then the changelog GoReleaser makes from the commits since the previous tag, grouped into new features, fixes, dependency updates and other changes. `ci:`, `test:`, `style:` and plain `chore:` commits are left out. Without the file, the release has the changelog only and the run shows a warning; you can still add the text on the release afterwards.
+
 ```bash
 git tag -s vX.Y.Z -m vX.Y.Z && git push origin vX.Y.Z
 ```
 
-The Release workflow then publishes, one job after another, the GitHub release (binaries and `.mcpb` bundles), the npm packages, and the MCP Registry entry. GitHub generates the release notes; edit them on the release afterwards if needed. The Homebrew cask is switched off for now: to turn it on, set the `HOMEBREW_TAP_GITHUB_TOKEN` secret (write access to `sierikov/homebrew-tap`) and change `skip_upload` in `.goreleaser.yaml` to `auto`.
+The Release workflow then publishes, one job after another, the GitHub release (binaries and `.mcpb` bundles), the npm packages, and the MCP Registry entry. The Homebrew cask is switched off for now: to turn it on, set the `HOMEBREW_TAP_GITHUB_TOKEN` secret (write access to `sierikov/homebrew-tap`) and change `skip_upload` in `.goreleaser.yaml` to `auto`.
 
 Actions → Release → Run workflow is always a dry run: it builds a snapshot, checks `server.json` with the MCP Registry, rehearses the npm publish, and publishes nothing.
 

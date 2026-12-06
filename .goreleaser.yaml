@@ -46,5 +46,25 @@ release:
 checksum:
   name_template: checksums.txt
   extra_files: [{glob: ./dist/mcpb/*.mcpb}]
+# The release notes: the commits since the previous tag, grouped by their type. The
+# text written for people, .github/release-notes/vX.Y.Z.md, goes above them (see the
+# release job in .github/workflows/release.yml). github-native listed merged pull
+# requests only, and changes here go straight to main, so it listed nothing.
 changelog:
-  use: github-native
+  use: git   # newest first; sort would order the entries by their text
+  filters:
+    exclude:
+      - '^(ci|test|style)(\(.*\))?!?:'
+      - '^chore!?:'   # chore(deps) stays, under dependency updates
+  groups:   # a commit goes to the first group that matches; order sorts them
+    - title: Dependency updates
+      regexp: '^\w+\(deps\)!?:'
+      order: 2
+    - title: New features
+      regexp: '^feat(\(.*\))?!?:'
+      order: 0
+    - title: Fixes
+      regexp: '^fix(\(.*\))?!?:'
+      order: 1
+    - title: Other changes
+      order: 3
