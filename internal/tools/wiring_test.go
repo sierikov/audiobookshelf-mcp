@@ -3,6 +3,8 @@ package tools
 import (
 	"context"
 	"encoding/json"
+	"io"
+	"net/http"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/suite"
@@ -20,10 +22,36 @@ type wiringSuite struct {
 	routes map[string]any
 	svcs   Services
 	srv    *abstest.Server
+	// fetch downloads cover images: [loopbackFetcher] unless a test sets
+	// another before StartServer.
+	fetch service.ImageFetcher
 }
 
 func (s *wiringSuite) SetupTest() {
 	s.routes = make(map[string]any)
+	s.fetch = loopbackFetcher{}
+}
+
+// loopbackFetcher downloads cover images from a test's image host. The real
+// fetcher refuses that host, as it runs on this machine; the real fetcher's
+// own checks are tested in the service package.
+type loopbackFetcher struct{}
+
+func (loopbackFetcher) Fetch(ctx context.Context, imageURL string) (abs.Image, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, imageURL, http.NoBody)
+	if err != nil {
+		return abs.Image{}, err
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return abs.Image{}, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return abs.Image{}, err
+	}
+	return abs.Image{Data: data, MIMEType: resp.Header.Get("Content-Type")}, nil
 }
 
 // StartServer starts the fake API with the current routes and wires the real
@@ -38,7 +66,7 @@ func (s *wiringSuite) StartServer() {
 		Browse:    service.NewBrowse(client),
 		Chapters:  service.NewChapters(client),
 		Metadata:  service.NewMetadata(client),
-		Covers:    service.NewCovers(client, service.NewImageFetcher(), s.srv.URL),
+		Covers:    service.NewCovers(client, s.fetch, s.srv.URL),
 	}
 }
 

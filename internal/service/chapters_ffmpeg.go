@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"runtime"
 	"slices"
@@ -55,7 +56,7 @@ func isExecutable(path string) bool {
 		_, err := exec.LookPath(path)
 		return err == nil
 	}
-	info, err := os.Stat(path)
+	info, err := os.Stat(filepath.Clean(path))
 	return err == nil && info.Mode().IsRegular() && info.Mode().Perm()&0o111 != 0
 }
 

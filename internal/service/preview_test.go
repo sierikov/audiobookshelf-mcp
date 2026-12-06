@@ -645,7 +645,7 @@ func TestFind_AWebPLabelledAsJPEGGetsAJPEGPreview(t *testing.T) {
 	srv := serve(t, respond("image/jpeg", webpData))
 	urls := []string{srv.URL + "/cover.jpg"}
 
-	got, err := NewCovers(coversAPI(t, "fantlab", urls), NewImageFetcher(), "https://abs.example").Find(t.Context(), "li_1", "fantlab", "", "")
+	got, err := NewCovers(coversAPI(t, "fantlab", urls), loopbackFetcher(), "https://abs.example").Find(t.Context(), "li_1", "fantlab", "", "")
 
 	require.NoError(t, err)
 	require.Len(t, got.Candidates, 1)

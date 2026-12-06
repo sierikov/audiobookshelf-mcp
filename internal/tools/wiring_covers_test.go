@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -122,6 +123,29 @@ func (s *CoversWiringSuite) TestSearchCovers_URLsFullStack() {
 		"images":"image 1 is the current cover; then candidate 1"}`, resultText(result))
 	// No search: the cover is the last call to Audiobookshelf.
 	s.Equal("/api/items/li_1/cover", s.srv.LastRequest().URL.Path)
+}
+
+// The real fetcher never connects into the user's own network, so a found
+// cover on this machine is a candidate with a problem, and nothing is sent to
+// the image host.
+func (s *CoversWiringSuite) TestSearchCovers_LocalNetworkURLFullStack() {
+	var hits atomic.Int32
+	images := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		hits.Add(1)
+		w.Header().Set("Content-Type", "image/jpeg")
+		_, _ = w.Write(jpegBytes)
+	}))
+	s.T().Cleanup(images.Close)
+	s.routes["/api/items/li_1"] = abstest.BookItem("li_1", "Holly", "Stephen King", 3600)
+	s.fetch = service.NewImageFetcher()
+	s.StartServer()
+
+	found := images.URL + "/found.jpg"
+	result := s.callTool(s.tool("search_covers"), map[string]any{"itemId": "li_1", "urls": []any{found}})
+
+	s.Require().False(result.IsError, resultText(result))
+	s.Contains(resultText(result), `{"index":1,"url":"`+found+`","problem":"points into a local network"}`)
+	s.Zero(hits.Load(), "the image host got no request")
 }
 
 func (s *CoversWiringSuite) TestSearchCovers_TooManyURLsFullStack() {

@@ -86,6 +86,41 @@ func TestManifestLetsTheUserSetTheGeminiKey(t *testing.T) {
 	assert.Equal(t, "${user_config.audiobookshelf_token}", manifest.Server.MCPConfig.Env["AUDIOBOOKSHELF_TOKEN"])
 }
 
+// TestManifestUserConfigHasDefaults checks that every user_config field an
+// environment variable refers to is required or has a default. Without one, a
+// host may pass the literal placeholder; the server treats that as unset, but
+// a default keeps hosts from sending it at all.
+func TestManifestUserConfigHasDefaults(t *testing.T) {
+	data, err := os.ReadFile("../../manifest.json")
+	require.NoError(t, err)
+
+	var manifest struct {
+		Server struct {
+			MCPConfig struct {
+				Env map[string]string `json:"env"`
+			} `json:"mcp_config"`
+		} `json:"server"`
+		UserConfig map[string]struct {
+			Required bool    `json:"required"`
+			Default  *string `json:"default"`
+		} `json:"user_config"`
+	}
+	require.NoError(t, json.Unmarshal(data, &manifest))
+	require.NotEmpty(t, manifest.Server.MCPConfig.Env)
+
+	for name, value := range manifest.Server.MCPConfig.Env {
+		key, ok := strings.CutPrefix(value, "${user_config.")
+		if !ok {
+			continue // a fixed value, not one the user fills in
+		}
+		key, ok = strings.CutSuffix(key, "}")
+		require.True(t, ok, "%s is not a user_config placeholder: %s", name, value)
+		entry, found := manifest.UserConfig[key]
+		require.True(t, found, "%s refers to unknown user_config %q", name, key)
+		assert.True(t, entry.Required || entry.Default != nil, "user_config %q (for %s) is optional without a default", key, name)
+	}
+}
+
 // TestServerJSONListsTheGeminiKey keeps a registry install able to set the key.
 func TestServerJSONListsTheGeminiKey(t *testing.T) {
 	data, err := os.ReadFile("../../server.json")

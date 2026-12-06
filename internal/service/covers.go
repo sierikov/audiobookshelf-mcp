@@ -197,6 +197,8 @@ func problemOf(err error) string {
 	switch {
 	case errors.Is(err, ErrNotWebURL):
 		return ErrNotWebURL.Error()
+	case errors.Is(err, errLocalNetwork):
+		return errLocalNetwork.Error()
 	case errors.Is(err, errNotImage):
 		return errNotImage.Error()
 	case errors.Is(err, errImageTooLarge):

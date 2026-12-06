@@ -143,6 +143,47 @@ func TestWithEnv_EmptyEnvKeepsFileValues(t *testing.T) {
 	assert.Equal(t, file, got)
 }
 
+// A host that ignores a user_config default passes the placeholder itself.
+// It must not become a token, a URL, a toolset or a paid key.
+func TestWithEnv_UnexpandedPlaceholdersCountAsUnset(t *testing.T) {
+	file := Config{URL: "https://file", Token: "file-tok", Toolsets: []string{"all"}, GeminiKey: "from-file"}
+	env := map[string]string{ //nolint:gosec // G101: MCPB placeholder strings, not credentials
+		"AUDIOBOOKSHELF_URL":                "${user_config.audiobookshelf_url}",
+		"AUDIOBOOKSHELF_TOKEN":              "${user_config.audiobookshelf_token}",
+		"AUDIOBOOKSHELF_TOOLSETS":           " ${user_config.audiobookshelf_toolsets}\n",
+		"AUDIOBOOKSHELF_MCP_GEMINI_API_KEY": "${user_config.gemini_api_key}",
+	}
+
+	assert.Equal(t, file, file.WithEnv(func(k string) string { return env[k] }))
+	assert.Equal(t, Config{}, Config{}.WithEnv(func(k string) string { return env[k] }))
+}
+
+// Only a whole placeholder is unset: a value that merely contains one, or
+// starts like one, is the user's.
+func TestWithEnv_KeepsValuesThatOnlyLookLikePlaceholders(t *testing.T) {
+	env := map[string]string{ //nolint:gosec // G101: MCPB placeholder strings, not credentials
+		"AUDIOBOOKSHELF_URL":   "https://x/${user_config.audiobookshelf_url}",
+		"AUDIOBOOKSHELF_TOKEN": "${user_config.audiobookshelf_token",
+	}
+
+	got := Config{}.WithEnv(func(k string) string { return env[k] })
+
+	assert.Equal(t, "https://x/${user_config.audiobookshelf_url}", got.URL)
+	assert.Equal(t, "${user_config.audiobookshelf_token", got.Token)
+}
+
+func TestWithEnv_TrimsSpaceAroundValues(t *testing.T) {
+	env := map[string]string{
+		"AUDIOBOOKSHELF_URL":                " https://env\n",
+		"AUDIOBOOKSHELF_TOKEN":              "env-tok\n",
+		"AUDIOBOOKSHELF_MCP_GEMINI_API_KEY": " \t ",
+	}
+
+	got := Config{GeminiKey: "from-file"}.WithEnv(func(k string) string { return env[k] })
+
+	assert.Equal(t, Config{URL: "https://env", Token: "env-tok", GeminiKey: "from-file"}, got)
+}
+
 func TestWithEnv_GeminiKey(t *testing.T) {
 	t.Run("the server's own variable sets it", func(t *testing.T) {
 		env := map[string]string{"AUDIOBOOKSHELF_MCP_GEMINI_API_KEY": "x"}

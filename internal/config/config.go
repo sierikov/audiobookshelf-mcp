@@ -117,8 +117,11 @@ func Save(path string, c Config) error {
 // AUDIOBOOKSHELF_TOOLSETS and AUDIOBOOKSHELF_MCP_GEMINI_API_KEY environment
 // variables applied on top. A non-empty variable replaces the settings-file
 // value; AUDIOBOOKSHELF_TOOLSETS is a comma-separated list whose blank entries
-// are dropped. GEMINI_API_KEY is never read.
+// are dropped. GEMINI_API_KEY is never read. A variable that is still an
+// unexpanded MCPB placeholder, such as ${user_config.audiobookshelf_token},
+// counts as unset.
 func (c Config) WithEnv(getenv func(string) string) Config {
+	getenv = withoutPlaceholders(getenv)
 	if v := getenv(envURL); v != "" {
 		c.URL = v
 	}
@@ -132,6 +135,23 @@ func (c Config) WithEnv(getenv func(string) string) Config {
 		c.GeminiKey = v
 	}
 	return c
+}
+
+// withoutPlaceholders reads a value without the spaces and line breaks
+// around it, which a pasted token often has, and a value that is still an
+// unexpanded MCPB placeholder, such as "${user_config.gemini_api_key}", as "".
+// manifest.json
+// gives every optional field a default, but a host that ignores defaults
+// passes the placeholder itself, which would otherwise become a token, a URL,
+// a toolset name or a paid key.
+func withoutPlaceholders(getenv func(string) string) func(string) string {
+	return func(key string) string {
+		v := strings.TrimSpace(getenv(key))
+		if strings.HasPrefix(v, "${user_config.") && strings.HasSuffix(v, "}") {
+			return ""
+		}
+		return v
+	}
 }
 
 // SplitList splits a comma-separated list, such as the value of
