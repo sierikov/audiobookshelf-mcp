@@ -212,16 +212,17 @@ func TestMatchesFilter(t *testing.T) {
 }
 
 func TestIsMissing(t *testing.T) {
-	full := MetadataItem{Genres: []string{"G"}, Tags: []string{"T"}, Language: "English", Description: "<p>Text</p>"}
+	full := MetadataItem{Genres: []string{"G"}, Tags: []string{"T"}, Language: "English", Description: "Text"}
 	tests := []struct {
 		name string
 		m    MetadataItem
 		f    MissingField
 		want bool
 	}{
-		{"empty html description", MetadataItem{Description: "<p></p>"}, MissingDescription, true},
-		{"invisible-only description", MetadataItem{Description: "<p>\u200e\u200d</p>"}, MissingDescription, true},
+		{"empty description", MetadataItem{Description: " "}, MissingDescription, true},
+		{"invisible-only description", MetadataItem{Description: "\u200e\u200d"}, MissingDescription, true},
 		{"description present", full, MissingDescription, false},
+		{"description that looks like markup", MetadataItem{Description: "<untitled>"}, MissingDescription, false},
 		{"blank language", MetadataItem{Language: "  "}, MissingLanguage, true},
 		{"language present", full, MissingLanguage, false},
 		{"empty genres", MetadataItem{}, MissingGenres, true},

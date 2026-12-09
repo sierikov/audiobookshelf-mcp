@@ -132,6 +132,18 @@ func TestMetadataFind_MapsBook(t *testing.T) {
 	}}, got.Items)
 }
 
+func TestMetadataFind_EscapedMarkupIsNotAMissingDescription(t *testing.T) {
+	api := NewMockMetadataAPI(t)
+	api.EXPECT().LibraryItems(mock.Anything, "lib_1", abs.Page{Limit: 0}, "").Return(abs.ItemsPage{Results: []abs.LibraryItem{
+		metaBook("li_1", "Solaris", "", "", "", "<p>&lt;untitled&gt;</p>", nil, nil),
+	}}, nil)
+
+	got, err := NewMetadata(api).Find(t.Context(), "lib_1", ItemFilter{Missing: MissingDescription}, Page{Limit: 10})
+
+	require.NoError(t, err)
+	assert.Empty(t, got.Items)
+}
+
 func TestMetadataFind_BadInput(t *testing.T) {
 	tests := []struct {
 		name   string

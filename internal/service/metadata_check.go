@@ -119,8 +119,8 @@ func removeValues(current, remove []string) (list, removed []string) {
 	return list, removed
 }
 
-// isMissing reports whether a book lacks the field. A description counts as
-// missing when it has no text once its HTML is removed.
+// isMissing reports whether a book lacks the field. A description, already
+// plain text, counts as missing when it has no visible text.
 func isMissing(m MetadataItem, f MissingField) bool {
 	switch f {
 	case MissingGenres:
@@ -130,7 +130,7 @@ func isMissing(m MetadataItem, f MissingField) bool {
 	case MissingLanguage:
 		return strings.TrimSpace(m.Language) == ""
 	case MissingDescription:
-		return !hasVisibleText(plainText(m.Description))
+		return !hasVisibleText(m.Description)
 	}
 	return false
 }
