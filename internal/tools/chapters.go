@@ -362,7 +362,7 @@ type chapterBreaksOutput struct {
 	DurationSeconds float64                `json:"durationSeconds"`
 	Scanned         []scannedOutput        `json:"scanned"`
 	ScannedSeconds  float64                `json:"scannedSeconds"`
-	Next            *scannedOutput         `json:"next,omitempty"`
+	Next            *scannedOutput         `json:"next,omitzero"`
 	StoppedEarly    bool                   `json:"stoppedEarly,omitempty"`
 	MinPause        float64                `json:"minPause"`
 	NoiseDB         float64                `json:"noiseDb"`

@@ -193,9 +193,9 @@ type seriesOutput struct {
 // that was not part of the change is left out; one that was sent and is empty
 // shows as "" or [].
 type itemFieldsOutput struct {
-	Language    *string        `json:"language,omitempty"`
-	Subtitle    *string        `json:"subtitle,omitempty"`
-	Description *string        `json:"description,omitempty"`
+	Language    *string        `json:"language,omitzero"`
+	Subtitle    *string        `json:"subtitle,omitzero"`
+	Description *string        `json:"description,omitzero"`
 	Series      []seriesOutput `json:"series,omitzero"`
 	Authors     []string       `json:"authors,omitzero"`
 	Narrators   []string       `json:"narrators,omitzero"`

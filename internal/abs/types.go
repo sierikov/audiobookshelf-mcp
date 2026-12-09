@@ -334,10 +334,13 @@ type ItemUpdate struct {
 }
 
 // MediaPayload holds the media fields an update changes. A nil field is not
-// sent; a pointer to an empty list is sent as is and clears the field.
+// sent; a pointer to an empty list is sent as is and clears the field. The
+// fields here and in [MetadataPayload] use omitzero, which leaves out only
+// nil: under encoding/json/v2, omitempty would also drop a pointer to "" or
+// [], and so lose a clear.
 type MediaPayload struct {
-	Metadata *MetadataPayload `json:"metadata,omitempty"`
-	Tags     *[]string        `json:"tags,omitempty"`
+	Metadata *MetadataPayload `json:"metadata,omitzero"`
+	Tags     *[]string        `json:"tags,omitzero"`
 }
 
 // MetadataPayload holds the metadata fields an update changes. A nil field is
@@ -345,13 +348,13 @@ type MediaPayload struct {
 // replaces the whole list on the book: an empty Series takes the book out of
 // all its series.
 type MetadataPayload struct {
-	Genres      *[]string    `json:"genres,omitempty"`
-	Language    *string      `json:"language,omitempty"`
-	Subtitle    *string      `json:"subtitle,omitempty"`
-	Description *string      `json:"description,omitempty"`
-	Authors     *[]AuthorRef `json:"authors,omitempty"`
-	Narrators   *[]string    `json:"narrators,omitempty"`
-	Series      *[]SeriesRef `json:"series,omitempty"`
+	Genres      *[]string    `json:"genres,omitzero"`
+	Language    *string      `json:"language,omitzero"`
+	Subtitle    *string      `json:"subtitle,omitzero"`
+	Description *string      `json:"description,omitzero"`
+	Authors     *[]AuthorRef `json:"authors,omitzero"`
+	Narrators   *[]string    `json:"narrators,omitzero"`
+	Series      *[]SeriesRef `json:"series,omitzero"`
 }
 
 // AudibleChapters is Audible's chapter list for one edition, as Audnexus
