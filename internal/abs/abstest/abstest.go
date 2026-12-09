@@ -42,7 +42,6 @@ type Server struct {
 	mu       sync.Mutex
 	requests []*http.Request
 	bodies   [][]byte
-	paths    []string
 }
 
 // NewServer starts a fake API serving routes (URL path → JSON value, a
@@ -62,7 +61,6 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	s.requests = append(s.requests, r)
 	s.bodies = append(s.bodies, body)
-	s.paths = append(s.paths, r.URL.Path)
 	s.mu.Unlock()
 
 	if r.Header.Get("Authorization") != "Bearer "+Token {
@@ -116,8 +114,8 @@ func (s *Server) LastBody() []byte {
 func (s *Server) LastBodyFor(path string) []byte {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	for i := len(s.paths) - 1; i >= 0; i-- {
-		if s.paths[i] == path {
+	for i := len(s.requests) - 1; i >= 0; i-- {
+		if s.requests[i].URL.Path == path {
 			return s.bodies[i]
 		}
 	}
