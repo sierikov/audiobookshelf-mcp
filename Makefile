@@ -9,7 +9,7 @@ MCPB_FILE := audiobookshelf-mcp.mcpb
 VERSION   ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 MODULE    := github.com/sierikov/audiobookshelf-mcp
 
-.PHONY: all build test lint fmt vet check clean mcpb mocks snapshot
+.PHONY: all build test lint fmt vet check clean mcpb mocks toolsnaps snapshot
 
 all: check build
 
@@ -26,6 +26,12 @@ test:
 
 mocks:
 	$(GO) tool mockery
+
+# Rewrites internal/tools/__toolsnaps__ from the tools as a client lists them.
+# Run it after changing a tool on purpose, and commit the snapshots with the
+# change; the tests fail while a snapshot differs from its tool.
+toolsnaps:
+	UPDATE_TOOLSNAPS=true $(GO) test ./internal/tools/ -run '^TestToolSnapshots$$'
 
 lint:
 	golangci-lint run ./...

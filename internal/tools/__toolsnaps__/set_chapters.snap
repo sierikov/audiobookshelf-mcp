@@ -1,0 +1,46 @@
+{
+  "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Replace ALL chapters of an audiobook. Titles are plain text, at most 200 characters; markup (< or >), control and invisible characters are refused, except in a title equal to the one the chapter at that position already has. Show the user the complete list and get their confirmation before calling. Returns the previous chapters; to undo, call again with them; titles these checks refuse can't be restored.",
+  "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "chapters": {
+        "description": "The complete new chapter list, in order. Each chapter ends where the next starts; the last ends with the book. An empty list removes all chapters.",
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "start": {
+              "description": "Start in seconds from the beginning of the book; the first chapter starts at 0",
+              "type": "number"
+            },
+            "title": {
+              "description": "Chapter title, plain text, at most 200 characters",
+              "type": "string"
+            }
+          },
+          "required": [
+            "start",
+            "title"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "itemId": {
+        "description": "Library item ID of the audiobook",
+        "type": "string"
+      }
+    },
+    "required": [
+      "itemId",
+      "chapters"
+    ],
+    "type": "object"
+  },
+  "name": "set_chapters"
+}

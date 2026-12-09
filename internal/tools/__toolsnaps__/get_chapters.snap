@@ -1,0 +1,23 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+  },
+  "description": "Get an audiobook's chapters, total duration and audio files. Times are in seconds. Files are listed for context only; they are rarely chapters.",
+  "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "itemId": {
+        "description": "Library item ID of the audiobook",
+        "type": "string"
+      }
+    },
+    "required": [
+      "itemId"
+    ],
+    "type": "object"
+  },
+  "name": "get_chapters"
+}

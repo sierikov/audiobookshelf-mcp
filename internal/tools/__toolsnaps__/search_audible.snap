@@ -1,0 +1,47 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true
+  },
+  "description": "Search Audible for editions of an audiobook, closest runtime first. Pick the unabridged edition in the right language whose runtime matches the book. If none does, retry with another spelling of the author (Audible often uses initials) or another region.",
+  "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "author": {
+        "description": "Author to search for (default: the book's author)",
+        "type": "string"
+      },
+      "itemId": {
+        "description": "Library item ID of the audiobook",
+        "type": "string"
+      },
+      "region": {
+        "description": "Audible store region (default us)",
+        "enum": [
+          "us",
+          "ca",
+          "uk",
+          "au",
+          "fr",
+          "de",
+          "jp",
+          "it",
+          "in",
+          "es"
+        ],
+        "type": "string"
+      },
+      "title": {
+        "description": "Title to search for (default: the book's title)",
+        "type": "string"
+      }
+    },
+    "required": [
+      "itemId"
+    ],
+    "type": "object"
+  },
+  "name": "search_audible"
+}

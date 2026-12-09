@@ -1,0 +1,38 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Add genres to one or more books (up to 100). Genres are plain text, at most 64 characters each; markup (< or >), control and invisible characters are refused. Genres a book already has are skipped; a genre it has in another case is an error. Show the user the books and the genres and get their confirmation before calling. To rename a genre, call add_genres with the new name first, then remove_genres with the old one, so no book is left without it; only for a change of case (fiction → Fiction), remove first, because adding a case variant is an error. Each changed book lists the genres it gained in added; to undo, call remove_genres with exactly those genres on that book (books with the same added genres can share one call).",
+  "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "genres": {
+        "description": "The genres, matched exactly (case and spelling count)",
+        "items": {
+          "maxLength": 64,
+          "type": "string"
+        },
+        "minItems": 1,
+        "type": "array"
+      },
+      "itemIds": {
+        "description": "Library item IDs of the books (from find_items), at most 100",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 100,
+        "minItems": 1,
+        "type": "array"
+      }
+    },
+    "required": [
+      "itemIds",
+      "genres"
+    ],
+    "type": "object"
+  },
+  "name": "add_genres"
+}

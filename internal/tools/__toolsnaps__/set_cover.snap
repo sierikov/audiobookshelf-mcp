@@ -1,0 +1,31 @@
+{
+  "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": false
+  },
+  "description": "Set a book's cover to the image at a web address, or to a cover made by generate_covers or clean_cover. This is final: Audiobookshelf deletes the old cover file, and there is no way to get it back. Before calling, show the user the old and new covers side by side (search_covers shows the current cover, if the book has one, and the candidates; generate_covers and clean_cover show it next to the new covers) and get their yes. If the user's app doesn't show images, they must look at the links before you call this. Give one of url and imageId, not both. url is the http or https address of the image itself: a candidate's url from search_covers, or that of a cover you found on the web when no candidate is right, which you show first with search_covers urls like any candidate; or imageId, a cover made by generate_covers or clean_cover in the last hour, which must have been made for this book. A made cover has no link to look at: set it by imageId only after the user has seen its image. The Audiobookshelf user needs the Update and Upload permissions, or the call fails. Returns the book's id and title.",
+  "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "imageId": {
+        "description": "The imageId of a cover made for this book by generate_covers or clean_cover in the last hour. Give this or url, not both",
+        "type": "string"
+      },
+      "itemId": {
+        "description": "Library item ID of the audiobook",
+        "type": "string"
+      },
+      "url": {
+        "description": "Web address (http or https) of the cover image itself: a search_covers candidate's url, or one found on the web. Give this or imageId, not both",
+        "type": "string"
+      }
+    },
+    "required": [
+      "itemId"
+    ],
+    "type": "object"
+  },
+  "name": "set_cover"
+}

@@ -1,0 +1,71 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+  },
+  "description": "Find the pauses in an audiobook's audio, and the likely chapter starts they make. A narrator nearly always pauses longer before a new chapter, and often reads the chapter heading between two long pauses. It reads the audio from Audiobookshelf with ffmpeg, which must be installed where this server runs, and writes nothing. Times are in seconds on the book's timeline. pauses lists the longest 200 pauses, longest first; pausesTotal counts them all. candidates are the likely chapter starts, strongest first: a long pause, with the pauses nearly as long within 20 s of it, makes one candidate that starts on the heading, and its score is that longest pause. A candidate with pauses 2 or more, two long pauses close together with the heading spoken between them, is strong evidence of a chapter break. Candidates come for each part you scan; across parts, the strongest candidates are the chapter breaks. The first 10 s of the book give no candidate: the book's start is chapter 1 anyway. Compare the candidates with the book's real chapter count and titles, from a table of contents or get_audible_chapters, and save chapters with set_chapters only after the user agrees. Give count, the number of chapters the book should have: a scan of the whole book then has suggested chapter starts, and a scan of a part has expectedInScan, about how many chapter starts that part holds. One call scans at most 30 minutes of audio. A call also stops after about 25 seconds, with stoppedEarly, and says where to continue in next, so a slow connection simply takes more parts. Scan a long book one part at a time, 30 minutes each, starting at 0. After each part, show the user the candidates for that part. Once the user agrees, write that part's chapters with set_chapters: it replaces the whole list, so send every chapter outside the part unchanged, from get_chapters, and replace only the ones inside it. Then continue with next, the part to scan after this one, which the result gives until the end of the book. Instead of from and to, you can pass around with the times where you expect chapters to start, such as Audible's chapter starts; count is not used then. A pause or candidate with an edge sits at the start or end of an audio file, and may only be where the files were cut. Lower noiseDb (say -45) for a quiet recording, or raise it (say -30) when background music fills the pauses.",
+  "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "around": {
+        "description": "Book times in seconds to scan around instead of a range, up to 60; each scans 2 × radius, and all of them together at most 30 minutes, so 5 times at the default radius of 180 or 60 at 15. Give around or from and to, not both.",
+        "items": {
+          "description": "A time on the book's timeline, in seconds",
+          "maximum": 1000000000,
+          "minimum": 0,
+          "type": "number"
+        },
+        "maxItems": 60,
+        "minItems": 1,
+        "type": "array"
+      },
+      "count": {
+        "description": "The number of chapters the book should have, 1 to 500: a scan of the whole book then suggests that many chapter starts, and a scan of a part says how many to expect in it",
+        "maximum": 500,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "from": {
+        "description": "Start of the part to scan, in seconds (default 0)",
+        "maximum": 1000000000,
+        "minimum": 0,
+        "type": "number"
+      },
+      "itemId": {
+        "description": "Library item ID of the audiobook",
+        "type": "string"
+      },
+      "minPause": {
+        "description": "Shortest pause to report, in seconds, 0.3 to 10 (default 1.5)",
+        "maximum": 10,
+        "minimum": 0.3,
+        "type": "number"
+      },
+      "noiseDb": {
+        "description": "Level in dB at or below which the audio counts as silence, -70 to -10 (default -35)",
+        "maximum": -10,
+        "minimum": -70,
+        "type": "number"
+      },
+      "radius": {
+        "description": "Seconds scanned on each side of each around time, 10 to 600 (default 180)",
+        "maximum": 600,
+        "minimum": 10,
+        "type": "number"
+      },
+      "to": {
+        "description": "End of the part to scan, in seconds (default: the end of the book)",
+        "exclusiveMinimum": 0,
+        "maximum": 1000000000,
+        "type": "number"
+      }
+    },
+    "required": [
+      "itemId"
+    ],
+    "type": "object"
+  },
+  "name": "detect_chapter_breaks"
+}

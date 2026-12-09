@@ -1,0 +1,31 @@
+{
+  "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Rename an audiobook's chapters, keeping every timestamp. Pass one title per existing chapter, in order. New titles are plain text, at most 200 characters; markup (< or >), control and invisible characters are refused, while a title left as it is passes unchanged. Show the user the new titles and get their confirmation before calling.",
+  "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "itemId": {
+        "description": "Library item ID of the audiobook",
+        "type": "string"
+      },
+      "titles": {
+        "description": "New titles, one per existing chapter, in order; plain text, at most 200 characters",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "itemId",
+      "titles"
+    ],
+    "type": "object"
+  },
+  "name": "rename_chapters"
+}

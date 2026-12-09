@@ -1,0 +1,82 @@
+{
+  "_meta": {
+    "ui": {
+      "resourceUri": "ui://audiobookshelf-mcp/covers.html"
+    },
+    "ui/resourceUri": "ui://audiobookshelf-mcp/covers.html"
+  },
+  "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true,
+    "readOnlyHint": false
+  },
+  "description": "Make new covers for books with Google's Nano Banana image models. This costs money, billed to the user's Gemini key: about $0.16 a cover with model pro (the default) or about $0.07 with standard; at most 4 covers a call. Before every call, tell the user how many covers you will make, with which model, what that costs, and the exact title and author text each cover will show, and get their yes. Use it only after showing what exists with search_covers (other editions and fan art too, when you can search the web) and offering the user at least three options to pick from. Every cover is made square, as audiobook covers are. covers lists the covers to make, each for one book in one style; give the same book more than once to try several styles. For a series, propose about three styles in words, make one sample per style for one book, let the user pick, then make the rest in the picked style with referenceImageId set to the picked sample, so the series stays consistent. A series whose existing covers the user likes can use one of them as the reference with referenceItemId. premise is one or two sentences on the setting and the opening situation: never plot outcomes, twists, deaths or endings. The title and author are on the cover as text unless titleText is false; ask the user if unsure. title prints other title text on a cover, such as another translation's title. The result is a JSON text block followed by images; spent says how many images this server has made since it started and what they cost, as an estimate. The images are meant for the user: each book's current cover comes first, then the new ones, and the images note says which is which. Image models can misspell, drop or repeat words, so read every word on each new cover and compare it with the title and author text you announced before the call. Offer only the covers whose text is right, and tell the user what is wrong with the others. Set a new cover only after the user has seen it next to the old one and said yes. If the user's app doesn't show these images, don't set them; use get_cover_prompt instead. You see these images whether or not the user does, so a pick the user makes from your description is not seeing them: unless the user says they can see the images (in the cover panel that apps such as Claude Desktop show in the chat, or by opening the tool result), ask them, and if they can't, don't set one. If stopped is set, Google refused more images (a spending limit or quota): tell the user, and don't call again unless they say so. Made covers are kept in memory for an hour; to use one, call set_cover with its imageId. A \"Use … as the cover of …\" message sent from the cover panel is the user's pick, made after seeing the image next to the current cover and knowing it replaces it: set that cover without asking again.",
+  "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "covers": {
+        "description": "The covers to make, at most 4: one book in several styles, or several books in one style",
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "itemId": {
+              "description": "Library item ID of the audiobook",
+              "type": "string"
+            },
+            "premise": {
+              "description": "One or two sentences on the setting and the opening situation, never plot outcomes, twists, deaths or endings, at most 500 characters",
+              "maxLength": 500,
+              "type": "string"
+            },
+            "style": {
+              "description": "Style of the cover, such as \"moody watercolour, muted palette\", at most 300 characters",
+              "maxLength": 300,
+              "type": "string"
+            },
+            "title": {
+              "description": "Title text to show on this cover instead of the book's title in Audiobookshelf, such as another translation's title, at most 200 characters; the author stays",
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          "required": [
+            "itemId",
+            "style"
+          ],
+          "type": "object"
+        },
+        "maxItems": 4,
+        "minItems": 1,
+        "type": "array"
+      },
+      "model": {
+        "default": "pro",
+        "description": "pro: Nano Banana Pro, 2048 px, the best finish and lettering, about $0.16 a cover (the default). standard: Nano Banana 2.1, 1024 px, about $0.07 a cover",
+        "enum": [
+          "pro",
+          "standard"
+        ],
+        "type": "string"
+      },
+      "referenceImageId": {
+        "description": "The imageId of a cover made earlier, in the last hour, whose style every cover here matches. Give this or referenceItemId, not both",
+        "type": "string"
+      },
+      "referenceItemId": {
+        "description": "The itemId of a book whose current cover every cover here matches in style. Give this or referenceImageId, not both",
+        "type": "string"
+      },
+      "titleText": {
+        "default": true,
+        "description": "Show the title and the author as text on the covers (default true); false for no text at all",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "covers"
+    ],
+    "type": "object"
+  },
+  "name": "generate_covers"
+}

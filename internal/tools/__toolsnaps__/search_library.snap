@@ -1,0 +1,34 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+  },
+  "description": "Search a library for audiobooks or podcasts by title, author, or narrator. An author result's id goes to get_author for that author's books.",
+  "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "libraryId": {
+        "description": "Library ID (from list_libraries)",
+        "type": "string"
+      },
+      "limit": {
+        "description": "Max results (default 10)",
+        "maximum": 100,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "query": {
+        "description": "Search term (title, author, narrator)",
+        "type": "string"
+      }
+    },
+    "required": [
+      "libraryId",
+      "query"
+    ],
+    "type": "object"
+  },
+  "name": "search_library"
+}

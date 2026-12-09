@@ -1,0 +1,38 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Add tags to one or more books (up to 100). Tags are plain text, at most 64 characters each; markup (< or >), control and invisible characters are refused. Tags a book already has are skipped; a tag it has in another case is an error. Show the user the books and the tags and get their confirmation before calling. Audiobookshelf can limit what a user sees by exact tag, case included, so changing a tag can hide books from a restricted user, such as a kids account, or show books to one; ask the user whether a tag controls access before changing it. To rename a tag, call add_tags with the new name first, then remove_tags with the old one, so no book is left without it; only for a change of case (fiction → Fiction), remove first, because adding a case variant is an error. Each changed book lists the tags it gained in added; to undo, call remove_tags with exactly those tags on that book (books with the same added tags can share one call).",
+  "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "itemIds": {
+        "description": "Library item IDs of the books (from find_items), at most 100",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 100,
+        "minItems": 1,
+        "type": "array"
+      },
+      "tags": {
+        "description": "The tags, matched exactly (case and spelling count)",
+        "items": {
+          "maxLength": 64,
+          "type": "string"
+        },
+        "minItems": 1,
+        "type": "array"
+      }
+    },
+    "required": [
+      "itemIds",
+      "tags"
+    ],
+    "type": "object"
+  },
+  "name": "add_tags"
+}

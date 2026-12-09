@@ -1,0 +1,37 @@
+{
+  "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Remove genres from one or more books (up to 100). Matching is exact, ignoring surrounding spaces; books without the genre are left unchanged. Show the user the books and the genres and get their confirmation before calling. For a rename, add the new name with add_genres first. Any genre can be removed, including ones add_genres would refuse. Each changed book lists the genres it lost in removed; to undo, call add_genres with exactly those genres on that book (books with the same removed genres can share one call); a genre add_genres refuses can't be added back.",
+  "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "genres": {
+        "description": "The genres, matched exactly (case and spelling count)",
+        "items": {
+          "type": "string"
+        },
+        "minItems": 1,
+        "type": "array"
+      },
+      "itemIds": {
+        "description": "Library item IDs of the books (from find_items), at most 100",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 100,
+        "minItems": 1,
+        "type": "array"
+      }
+    },
+    "required": [
+      "itemIds",
+      "genres"
+    ],
+    "type": "object"
+  },
+  "name": "remove_genres"
+}

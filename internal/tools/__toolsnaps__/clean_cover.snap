@@ -1,0 +1,44 @@
+{
+  "_meta": {
+    "ui": {
+      "resourceUri": "ui://audiobookshelf-mcp/covers.html"
+    },
+    "ui/resourceUri": "ui://audiobookshelf-mcp/covers.html"
+  },
+  "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true,
+    "readOnlyHint": false
+  },
+  "description": "Clean a book's current cover with Google's Nano Banana image models, for example to remove a watermark or a store label, keeping the rest. This costs money, billed to the user's Gemini key: about $0.16 with model pro (the default) or about $0.07 with standard; tell the user and get their yes first. Offer a cleaning as one of at least three options after showing what exists with search_covers, not as the only fix. instructions says what to change, such as \"remove the store label at the bottom\"; the rest of the cover is meant to stay as it is, and the cleaned cover is square, as audiobook covers are, with the background extended so that nothing is cut off or stretched. When instructions add, move or restyle text, spell out each line and where it goes, such as which word sits small above a bar and which goes large under it. The result is as for generate_covers: a JSON text block followed by the current cover and the cleaned one as images, meant for the user, and the images note says which is which. Image models can misspell, drop or repeat words, so read every word on the cleaned cover and compare it with the current cover and any text your instructions add. If a word is wrong, missing or doubled, tell the user and don't offer the cover. Set the cleaned cover only after the user has seen it next to the old one and said yes, by calling set_cover with its imageId; if the user's app doesn't show these images, don't set it, and use get_cover_prompt instead. If stopped is set, Google refused more images (a spending limit or quota): tell the user, and don't call again unless they say so. You see these images whether or not the user does, so a pick the user makes from your description is not seeing them: unless the user says they can see the images (in the cover panel that apps such as Claude Desktop show in the chat, or by opening the tool result), ask them, and if they can't, don't set one. A \"Use … as the cover of …\" message sent from the cover panel is the user's pick, made after seeing the image next to the current cover and knowing it replaces it: set that cover without asking again.",
+  "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "instructions": {
+        "description": "What to change on the current cover, such as \"remove the store label at the bottom\", at most 300 characters",
+        "maxLength": 300,
+        "type": "string"
+      },
+      "itemId": {
+        "description": "Library item ID of the audiobook",
+        "type": "string"
+      },
+      "model": {
+        "default": "pro",
+        "description": "pro: Nano Banana Pro, 2048 px, the best finish and lettering, about $0.16 a cover (the default). standard: Nano Banana 2.1, 1024 px, about $0.07 a cover",
+        "enum": [
+          "pro",
+          "standard"
+        ],
+        "type": "string"
+      }
+    },
+    "required": [
+      "itemId",
+      "instructions"
+    ],
+    "type": "object"
+  },
+  "name": "clean_cover"
+}

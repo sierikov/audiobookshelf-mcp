@@ -1,0 +1,37 @@
+{
+  "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Remove tags from one or more books (up to 100). Matching is exact, ignoring surrounding spaces; books without the tag are left unchanged. Show the user the books and the tags and get their confirmation before calling. Audiobookshelf can limit what a user sees by exact tag, case included, so changing a tag can hide books from a restricted user, such as a kids account, or show books to one; ask the user whether a tag controls access before changing it. For a rename, add the new name with add_tags first. Any tag can be removed, including ones add_tags would refuse. Each changed book lists the tags it lost in removed; to undo, call add_tags with exactly those tags on that book (books with the same removed tags can share one call); a tag add_tags refuses can't be added back.",
+  "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "itemIds": {
+        "description": "Library item IDs of the books (from find_items), at most 100",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 100,
+        "minItems": 1,
+        "type": "array"
+      },
+      "tags": {
+        "description": "The tags, matched exactly (case and spelling count)",
+        "items": {
+          "type": "string"
+        },
+        "minItems": 1,
+        "type": "array"
+      }
+    },
+    "required": [
+      "itemIds",
+      "tags"
+    ],
+    "type": "object"
+  },
+  "name": "remove_tags"
+}

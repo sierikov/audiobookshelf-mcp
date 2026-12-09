@@ -1,0 +1,23 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+  },
+  "description": "Get details of a series including its books, in reading order, each with its number in the series when it has one",
+  "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "seriesId": {
+        "description": "Series ID (from list_series or search_library)",
+        "type": "string"
+      }
+    },
+    "required": [
+      "seriesId"
+    ],
+    "type": "object"
+  },
+  "name": "get_series"
+}

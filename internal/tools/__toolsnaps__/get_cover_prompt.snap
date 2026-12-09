@@ -1,0 +1,44 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+  },
+  "description": "Write a prompt for a new cover, or for cleaning a book's current cover, to paste into Nano Banana (the Gemini app) or ChatGPT, with links to open them and to the book's page in Audiobookshelf, where the user uploads the result in the Cover tab. Use it when the user's app doesn't show images, or when generate_covers isn't available. Give style for a new cover, or instructions, such as \"remove the store label at the bottom\", to clean the current one; for cleaning, the user downloads the current cover from the book's page and attaches it. premise is one or two sentences on the setting and the opening situation, never on plot outcomes or twists. The title is on the cover as text unless titleText is false.",
+  "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "instructions": {
+        "description": "What to change on the book's current cover, such as \"remove the store label at the bottom\", at most 300 characters. Give this or style, not both",
+        "type": "string"
+      },
+      "itemId": {
+        "description": "Library item ID of the audiobook",
+        "type": "string"
+      },
+      "premise": {
+        "description": "For a new cover: one or two sentences on the setting and the opening situation, never on plot outcomes or twists, at most 500 characters",
+        "type": "string"
+      },
+      "style": {
+        "description": "Style of a new cover, such as \"muted watercolour, soft light\", at most 300 characters. Give this or instructions, not both",
+        "type": "string"
+      },
+      "title": {
+        "description": "Title text to show on this cover instead of the book's title in Audiobookshelf, such as another translation's title, at most 200 characters; the author stays",
+        "type": "string"
+      },
+      "titleText": {
+        "default": true,
+        "description": "For a new cover: show the title and the author as text on the cover (default true); false for no text at all",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "itemId"
+    ],
+    "type": "object"
+  },
+  "name": "get_cover_prompt"
+}

@@ -1,0 +1,64 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+  },
+  "description": "List a library's books with their genres, tags and language. Use detail \"summary\" (the default) for ids and lists, which is enough for genre, tag and language changes; use \"full\" to also get the first 200 characters of each plain-text description and its length, to find missing or junk descriptions. Read one book's whole description with get_item. Optional filters combine: genre, tag and language match exactly, as get_metadata_overview counts them; missing picks books that lack genres, tags, a language or a description. Sorted by title. Pass the itemIds to the write tools.",
+  "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "detail": {
+        "description": "summary (default): id, title, author, series, genres, tags, language. full: also the first 200 characters of the description and its length",
+        "enum": [
+          "summary",
+          "full"
+        ],
+        "type": "string"
+      },
+      "genre": {
+        "description": "Only books with this genre",
+        "type": "string"
+      },
+      "language": {
+        "description": "Only books in this language",
+        "type": "string"
+      },
+      "libraryId": {
+        "description": "Library ID (from list_libraries)",
+        "type": "string"
+      },
+      "limit": {
+        "description": "Max books per page (default 50, at most 100)",
+        "maximum": 100,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "missing": {
+        "description": "Only books that lack this field",
+        "enum": [
+          "genres",
+          "tags",
+          "language",
+          "description"
+        ],
+        "type": "string"
+      },
+      "page": {
+        "description": "Page number, starting at 0 (default 0)",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "tag": {
+        "description": "Only books with this tag",
+        "type": "string"
+      }
+    },
+    "required": [
+      "libraryId"
+    ],
+    "type": "object"
+  },
+  "name": "find_items"
+}

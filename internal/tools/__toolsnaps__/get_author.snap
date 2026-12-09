@@ -1,0 +1,23 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+  },
+  "description": "Get details about an author including their books, each with its series and its number in the series when it has one",
+  "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "authorId": {
+        "description": "Author ID (from search_library)",
+        "type": "string"
+      }
+    },
+    "required": [
+      "authorId"
+    ],
+    "type": "object"
+  },
+  "name": "get_author"
+}

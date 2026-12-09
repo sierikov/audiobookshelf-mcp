@@ -1,0 +1,23 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+  },
+  "description": "Count every genre, tag and language used in a library, and how many books have no genres, tags, language or description. Matching is exact, so \"English\" and \"english\" are listed separately. Counts come from the books themselves, so they are current right after an edit. Use find_items to see the books behind a count.",
+  "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "libraryId": {
+        "description": "Library ID (from list_libraries)",
+        "type": "string"
+      }
+    },
+    "required": [
+      "libraryId"
+    ],
+    "type": "object"
+  },
+  "name": "get_metadata_overview"
+}

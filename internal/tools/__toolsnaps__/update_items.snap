@@ -1,0 +1,100 @@
+{
+  "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Set the title, language, subtitle, description, series, authors, narrators, publisher and/or publishedYear of one or more books (up to 100, at most 10 descriptions per call). Fields left out are not touched; an empty string clears a language, description, publisher or publishedYear, and a title can't be cleared. subtitle replaces the book's subtitle; an empty string removes it. series, authors and narrators replace the book's whole list, so send every entry the book should keep; an empty list removes them. Read the book's current lists with get_item and send them back with your change. series is a list of {name, sequence}, the sequence being the book's number as free text such as \"1\", \"1.5\" or \"0\", at most 16 characters, and may be left out; authors and narrators are lists of names. Names match regardless of case. Audiobookshelf creates a series or author that doesn't exist yet and deletes a series left with no books. Use the exact name of an existing series or author (search_library finds them); a misspelt name creates a new one. Audiobookshelf also deletes an author left with no books unless it has a photo, ASIN or description. Descriptions may use simple HTML: p, br, b, i, em, strong, del, ul, ol, li, and a with an http, https or mailto link; other markup, scripts, comments and invisible characters are removed before saving, and now shows what was stored. A description is at most 10,000 characters; a title, language, subtitle, series name, author, narrator or publisher is plain text, at most 64 characters (200 for a title or subtitle), without markup, control or invisible characters. publishedYear is four digits, such as \"2012\". A value equal to what the book already has passes as it is, in a list too. Show the user every change, per book from old to new, and get their confirmation before calling. For genres and tags use add_genres, remove_genres, add_tags and remove_tags. Returns each book's previous values; to undo, call again with them, except that a description comes back cleaned, a value these checks refuse can't be restored, and a series Audiobookshelf deleted comes back as a new one. Example items: [{\"itemId\":\"li_1\",\"language\":\"Russian\"},{\"itemId\":\"li_2\",\"description\":\"<p>A blurb.</p>\"},{\"itemId\":\"li_3\",\"series\":[{\"name\":\"Holly Gibney\",\"sequence\":\"3\"}],\"authors\":[\"Stephen King\"],\"narrators\":[\"Will Patton\"]},{\"itemId\":\"li_4\",\"title\":\"The Stand\",\"publisher\":\"Random House Audio\",\"publishedYear\":\"2012\"}]",
+  "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "items": {
+        "description": "The books to change, at most 100",
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "authors": {
+              "description": "The book's authors, replacing the ones it has, at most 20; each plain text, at most 64 characters, matched regardless of case, created if it doesn't exist yet; [] removes them all",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 20,
+              "type": "array"
+            },
+            "description": {
+              "description": "New description, simple HTML, at most 10,000 characters; an empty string clears it",
+              "type": "string"
+            },
+            "itemId": {
+              "description": "Library item ID of the book (from find_items, search_library or get_series)",
+              "type": "string"
+            },
+            "language": {
+              "description": "New language, plain text, at most 64 characters; an empty string clears it",
+              "type": "string"
+            },
+            "narrators": {
+              "description": "The book's narrators, replacing the ones it has, at most 20; each plain text, at most 64 characters; [] removes them all",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 20,
+              "type": "array"
+            },
+            "publishedYear": {
+              "description": "The year the book was published, four digits such as \"2012\"; an empty string clears it",
+              "type": "string"
+            },
+            "publisher": {
+              "description": "The book's publisher, plain text, at most 64 characters; an empty string clears it",
+              "type": "string"
+            },
+            "series": {
+              "description": "The book's series, replacing the ones it has, at most 10; [] removes the book from all of them",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "description": "Series name, plain text, at most 64 characters; matched regardless of case, created if it doesn't exist yet",
+                    "type": "string"
+                  },
+                  "sequence": {
+                    "description": "The book's number in the series, such as \"1\", \"1.5\" or \"0\", plain text, at most 16 characters; leave it out for none",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              },
+              "maxItems": 10,
+              "type": "array"
+            },
+            "subtitle": {
+              "description": "The book's subtitle, at most 200 characters; an empty string removes it",
+              "type": "string"
+            },
+            "title": {
+              "description": "The book's title, plain text, at most 200 characters; it can't be cleared",
+              "type": "string"
+            }
+          },
+          "required": [
+            "itemId"
+          ],
+          "type": "object"
+        },
+        "maxItems": 100,
+        "minItems": 1,
+        "type": "array"
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "type": "object"
+  },
+  "name": "update_items"
+}

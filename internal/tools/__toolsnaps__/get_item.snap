@@ -1,0 +1,23 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+  },
+  "description": "Get detailed information about an audiobook or podcast by its item ID",
+  "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "itemId": {
+        "description": "Library item ID",
+        "type": "string"
+      }
+    },
+    "required": [
+      "itemId"
+    ],
+    "type": "object"
+  },
+  "name": "get_item"
+}
