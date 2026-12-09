@@ -424,7 +424,7 @@ func TestImageFetcher_RefusesALinkToTheProxyItself(t *testing.T) {
 		}
 		return proxyURL, nil
 	}
-	fetcher := newImageFetcher(fetchTimeout, newWebTransport(isLocalNetwork, notForThisMachine, notFound))
+	fetcher := newImageFetcher(fetchTimeout, newWebTransport(isLocalNetwork, notForThisMachine, noSuchHost))
 	_, err = fetcher.Fetch(t.Context(), "http://covers.invalid/cover.jpg")
 	require.NoError(t, err)
 	require.Equal(t, int32(1), hits.Load(), "the web address went to the proxy")
@@ -448,9 +448,9 @@ func TestIsLocalNetwork(t *testing.T) {
 	}
 }
 
-// notFound is a lookup that resolves nothing, as for a name only a proxy can
+// noSuchHost is a lookup that resolves nothing, as for a name only a proxy can
 // resolve.
-func notFound(_ context.Context, host string) ([]netip.Addr, error) {
+func noSuchHost(_ context.Context, host string) ([]netip.Addr, error) {
 	return nil, &net.DNSError{Err: "no such host", Name: host, IsNotFound: true}
 }
 
@@ -466,7 +466,7 @@ func TestWebTransport_RefusesALinkToAProxysName(t *testing.T) {
 		}
 		return proxyURL, nil
 	}
-	transport := newWebTransport(isLocalNetwork, noProxyForCorp, notFound)
+	transport := newWebTransport(isLocalNetwork, noProxyForCorp, noSuchHost)
 	request := func(u string) *http.Request {
 		r, err := http.NewRequestWithContext(t.Context(), http.MethodGet, u, http.NoBody)
 		require.NoError(t, err)
@@ -496,7 +496,7 @@ func TestWebTransport_RefusesALinkToAProxysName(t *testing.T) {
 			return nil, nil
 		}
 		return dotted, nil
-	}, notFound)
+	}, noSuchHost)
 	_, err = transport.Proxy(request("http://proxy.test:3128/cover.jpg"))
 	require.ErrorIs(t, err, errLocalNetwork)
 }
@@ -522,7 +522,7 @@ func TestWebTransport_LooksUpBeforeAProxyOnlyBriefly(t *testing.T) {
 				deadline, ok := ctx.Deadline()
 				assert.True(t, ok, "the lookup has a deadline")
 				assert.LessOrEqual(t, time.Until(deadline), lookupTimeout)
-				return notFound(ctx, host)
+				return noSuchHost(ctx, host)
 			}
 			transport := newWebTransport(isLocalNetwork, http.ProxyURL(proxyURL), lookup)
 			r, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "https://Covers.Example./cover.jpg", http.NoBody)

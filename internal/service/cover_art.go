@@ -432,12 +432,6 @@ func isCode(s string) bool {
 	return s != "" && len(s) <= 64 && strings.Trim(s, "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_") == ""
 }
 
-// isNotFound reports whether err is Audiobookshelf's 404.
-func isNotFound(err error) bool {
-	status, ok := errors.AsType[*abs.StatusError](err)
-	return ok && status.StatusCode == http.StatusNotFound
-}
-
 // previewWhenFree makes the [preview] of img once it has a slot, which it gives
 // back when done. It gives up with the error of ctx if that ends first. A
 // preview that panics is an [errNotImage] error (see [previewSafely]).

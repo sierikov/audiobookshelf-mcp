@@ -95,7 +95,7 @@ func (s *Covers) Show(ctx context.Context, itemID string, urls []string) (CoverS
 func (s *Covers) search(ctx context.Context, itemID, source string, find func(title, author string) ([]string, error)) (CoverSearch, error) {
 	li, err := s.api.Item(ctx, itemID)
 	if err != nil {
-		return CoverSearch{}, err
+		return CoverSearch{}, notFound(err, KindItem, itemID)
 	}
 	b, err := asBook(li)
 	if err != nil {
@@ -238,7 +238,7 @@ func (s *Covers) Set(ctx context.Context, itemID, coverURL string) (CoverSet, er
 	}
 	li, err := s.api.Item(ctx, itemID)
 	if err != nil {
-		return CoverSet{}, err
+		return CoverSet{}, notFound(err, KindItem, itemID)
 	}
 	b, err := asBook(li)
 	if err != nil {
@@ -294,7 +294,7 @@ func (s *Covers) Prompt(ctx context.Context, r PromptRequest) (CoverPrompt, erro
 
 	li, err := s.api.Item(ctx, r.ItemID)
 	if err != nil {
-		return CoverPrompt{}, err
+		return CoverPrompt{}, notFound(err, KindItem, r.ItemID)
 	}
 	b, err := asBook(li)
 	if err != nil {

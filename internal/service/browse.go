@@ -25,7 +25,7 @@ func NewBrowse(api BrowseAPI) *Browse {
 func (s *Browse) ListSeries(ctx context.Context, libraryID string, page Page) (SeriesPage, error) {
 	res, err := s.api.LibrarySeries(ctx, libraryID, abs.Page(page))
 	if err != nil {
-		return SeriesPage{}, err
+		return SeriesPage{}, notFound(err, KindLibrary, libraryID)
 	}
 	series := make([]SeriesSummary, 0, len(res.Results))
 	for _, sr := range res.Results {
@@ -41,7 +41,7 @@ func (s *Browse) ListSeries(ctx context.Context, libraryID string, page Page) (S
 func (s *Browse) Series(ctx context.Context, seriesID string) (SeriesDetail, error) {
 	sr, err := s.api.Series(ctx, seriesID)
 	if err != nil {
-		return SeriesDetail{}, err
+		return SeriesDetail{}, notFound(err, KindSeries, seriesID)
 	}
 	detail := SeriesDetail{ID: sr.ID, Name: sr.Name, Description: sr.Description, Books: []SeriesBook{}}
 	if sr.Progress == nil || len(sr.Progress.LibraryItemIDs) == 0 {
@@ -103,7 +103,7 @@ func compareSeriesBooks(a, b SeriesBook) int {
 func (s *Browse) Author(ctx context.Context, authorID string) (AuthorDetail, error) {
 	a, err := s.api.Author(ctx, authorID)
 	if err != nil {
-		return AuthorDetail{}, err
+		return AuthorDetail{}, notFound(err, KindAuthor, authorID)
 	}
 	if a.LibraryItems == nil {
 		return AuthorDetail{}, fmt.Errorf("author %s: Audiobookshelf sent no list of books", authorID)
@@ -142,7 +142,7 @@ func seriesPlaces(groups []abs.AuthorSeries) map[string][]SeriesEntry {
 func (s *Browse) Collections(ctx context.Context, libraryID string, page Page) (CollectionsPage, error) {
 	res, err := s.api.LibraryCollections(ctx, libraryID, abs.Page(page))
 	if err != nil {
-		return CollectionsPage{}, err
+		return CollectionsPage{}, notFound(err, KindLibrary, libraryID)
 	}
 	collections := make([]CollectionSummary, 0, len(res.Results))
 	for _, c := range res.Results {

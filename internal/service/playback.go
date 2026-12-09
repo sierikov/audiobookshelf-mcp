@@ -49,7 +49,7 @@ func (s *Playback) Sessions(ctx context.Context, limit int) (SessionsPage, error
 func (s *Playback) Progress(ctx context.Context, itemID, episodeID string) (Progress, error) {
 	p, err := s.api.Progress(ctx, itemID, episodeID)
 	if err != nil {
-		return Progress{}, err
+		return Progress{}, notFound(err, KindProgress, itemID)
 	}
 	return toProgress(p), nil
 }

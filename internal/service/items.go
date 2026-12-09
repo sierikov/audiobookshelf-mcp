@@ -19,7 +19,7 @@ func NewItems(api ItemsAPI) *Items {
 func (s *Items) Get(ctx context.Context, itemID string) (ItemDetail, error) {
 	li, err := s.api.Item(ctx, itemID)
 	if err != nil {
-		return ItemDetail{}, err
+		return ItemDetail{}, notFound(err, KindItem, itemID)
 	}
 	return toItemDetail(li)
 }

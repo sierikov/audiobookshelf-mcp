@@ -115,7 +115,7 @@ func (s *Metadata) SearchBooks(ctx context.Context, itemID, provider, region, ti
 	}
 	li, err := s.api.Item(ctx, itemID)
 	if err != nil {
-		return MetadataSearch{}, err
+		return MetadataSearch{}, notFound(err, KindItem, itemID)
 	}
 	b, err := asBook(li)
 	if err != nil {
@@ -192,7 +192,7 @@ func plainTexts(vs []string) []string {
 func (s *Metadata) books(ctx context.Context, libraryID string) ([]MetadataItem, error) {
 	page, err := s.api.LibraryItems(ctx, libraryID, abs.Page{Limit: 0}, "")
 	if err != nil {
-		return nil, err
+		return nil, notFound(err, KindLibrary, libraryID)
 	}
 	items := make([]MetadataItem, 0, len(page.Results))
 	for _, li := range page.Results {

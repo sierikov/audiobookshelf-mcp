@@ -34,7 +34,7 @@ func (s *Libraries) List(ctx context.Context) ([]Library, error) {
 func (s *Libraries) Search(ctx context.Context, libraryID, query string, limit int) ([]SearchHit, error) {
 	res, err := s.api.SearchLibrary(ctx, libraryID, query, limit)
 	if err != nil {
-		return nil, err
+		return nil, notFound(err, KindLibrary, libraryID)
 	}
 	var hits []SearchHit
 	for _, h := range res.Book {
@@ -60,7 +60,7 @@ func (s *Libraries) Search(ctx context.Context, libraryID, query string, limit i
 func (s *Libraries) Items(ctx context.Context, libraryID string, page Page, sort string) (ItemsPage, error) {
 	res, err := s.api.LibraryItems(ctx, libraryID, abs.Page(page), sort)
 	if err != nil {
-		return ItemsPage{}, err
+		return ItemsPage{}, notFound(err, KindLibrary, libraryID)
 	}
 	return ItemsPage{Items: toItems(res.Results), Total: res.Total, Page: res.Page}, nil
 }

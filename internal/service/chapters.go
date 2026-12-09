@@ -174,7 +174,7 @@ func titlesOf(cs []abs.Chapter) []string {
 func (s *Chapters) book(ctx context.Context, itemID string) (*abs.BookMedia, error) {
 	li, err := s.api.Item(ctx, itemID)
 	if err != nil {
-		return nil, err
+		return nil, notFound(err, KindItem, itemID)
 	}
 	if li.MediaType != abs.MediaTypeBook {
 		return nil, fmt.Errorf("item %s is a %s: %w", itemID, li.MediaType, ErrNotABook)
