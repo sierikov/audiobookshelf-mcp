@@ -20,25 +20,6 @@ archives:
   - id: raw
     formats: [binary]
     name_template: '{{ .ProjectName }}-{{ if eq .Os "darwin" }}macos{{ else }}{{ .Os }}{{ end }}-{{ .Arch }}'
-homebrew_casks:
-  - name: audiobookshelf-mcp
-    ids: [archive]
-    binaries: [audiobookshelf-mcp]
-    homepage: https://github.com/sierikov/audiobookshelf-mcp
-    description: MCP server for your Audiobookshelf library
-    # Homebrew is not released yet. To turn it on, set the HOMEBREW_TAP_GITHUB_TOKEN
-    # secret and change this to auto (auto skips pre-releases).
-    skip_upload: true
-    repository:
-      owner: sierikov
-      name: homebrew-tap
-      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
-    hooks:
-      post:
-        install_steps: |
-          on_macos do
-            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/audiobookshelf-mcp"]
-          end
 release:
   prerelease: auto
   replace_existing_artifacts: true  # a re-run of a failed release job uploads again

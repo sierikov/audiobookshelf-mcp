@@ -353,8 +353,8 @@ func TestAgentNotice(t *testing.T) {
 	assert.Equal(t,
 		"audiobookshelf-mcp, the program behind the Audiobookshelf tools, has a newer release: 0.3.0 (running 0.2.0). "+
 			"The first time you use one of these tools in this conversation, end that reply with one sentence telling the user "+
-			"how to upgrade (brew upgrade audiobookshelf-mcp) and to restart the app afterwards. Don't run the upgrade yourself.",
-		AgentNotice("0.3.0", "0.2.0", MethodHomebrew))
+			"how to upgrade (npx -y @sierikov/audiobookshelf-mcp@latest setup) and to restart the app afterwards. Don't run the upgrade yourself.",
+		AgentNotice("0.3.0", "0.2.0", MethodNPM))
 }
 
 func TestCLINotice(t *testing.T) {

@@ -2,8 +2,8 @@ name: Release
 
 # Pushing a tag like v1.2.0 releases it, one job per stage:
 #   tag       checks the tag and reads the version from it
-#   release   runs the tests, then GoReleaser (GitHub release; the cask is off), checks
-#             server.json with the MCP Registry, and uploads dist/ as an artifact
+#   release   runs the tests, then GoReleaser (GitHub release), checks server.json
+#             with the MCP Registry, and uploads dist/ as an artifact
 #   npm       publishes the six npm packages
 #   registry  waits until npm serves the version, then publishes server.json
 #             to the MCP Registry
@@ -11,7 +11,7 @@ name: Release
 # If a job fails, fix the cause and use "Re-run failed jobs": the jobs that passed are
 # kept, and the rest reuse the uploaded dist/, which is kept for 90 days.
 # A pre-release tag (v1.2.0-rc.1) gets a GitHub pre-release and npm's `next` tag, and
-# no MCP Registry entry (and no Homebrew cask, once that is turned on).
+# no MCP Registry entry.
 
 on:
   push:
@@ -96,7 +96,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GORELEASER_CURRENT_TAG: ${{ github.ref_name }}
-          HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
 
       - name: Build a snapshot with GoReleaser (dry run)
         if: needs.tag.outputs.dry_run == 'true'

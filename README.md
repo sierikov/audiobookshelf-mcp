@@ -352,13 +352,13 @@ Before tagging, write what the release means for people who use the server in `.
 git tag -s vX.Y.Z -m vX.Y.Z && git push origin vX.Y.Z
 ```
 
-The Release workflow then publishes, one job after another, the GitHub release (binaries and `.mcpb` bundles), the npm packages, and the MCP Registry entry. The Homebrew cask is switched off for now: to turn it on, set the `HOMEBREW_TAP_GITHUB_TOKEN` secret (write access to `sierikov/homebrew-tap`) and change `skip_upload` in `.goreleaser.yaml` to `auto`.
+The Release workflow then publishes, one job after another, the GitHub release (binaries and `.mcpb` bundles), the npm packages, and the MCP Registry entry.
 
 Actions → Release → Run workflow is always a dry run: it builds a snapshot, checks `server.json` with the MCP Registry, rehearses the npm publish, and publishes nothing.
 
 If a job fails, fix the cause and use **Re-run failed jobs** on the run: the jobs that succeeded are kept, and the rest reuse their build, which is kept for 90 days.
 
-A pre-release tag such as `v1.2.0-rc.1` becomes a GitHub pre-release and goes to npm under the `next` tag. It gets no MCP Registry entry, and no Homebrew cask once that is on.
+A pre-release tag such as `v1.2.0-rc.1` becomes a GitHub pre-release and goes to npm under the `next` tag. It gets no MCP Registry entry.
 
 For the first release, npm trusted publishing cannot create a package, so the npm job fails until the packages exist. Publish the six packages by hand once (`@sierikov/audiobookshelf-mcp` and the five `@sierikov/audiobookshelf-mcp-<platform>` ones), set up trusted publishing for each of them on npmjs.com, then re-run the failed jobs.
 

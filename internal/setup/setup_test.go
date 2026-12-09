@@ -1036,8 +1036,8 @@ func TestRun_NoAgentsDetectedPrintsManualEntry(t *testing.T) {
 		},
 		{
 			name:  "no args",
-			entry: agents.Entry{Command: "/opt/homebrew/bin/audiobookshelf-mcp"},
-			want:  `No supported agents found. Add this server to your agent by hand: command /opt/homebrew/bin/audiobookshelf-mcp, args [].`,
+			entry: agents.Entry{Command: "/usr/local/bin/audiobookshelf-mcp"},
+			want:  `No supported agents found. Add this server to your agent by hand: command /usr/local/bin/audiobookshelf-mcp, args [].`,
 		},
 	}
 	for _, tt := range tests {

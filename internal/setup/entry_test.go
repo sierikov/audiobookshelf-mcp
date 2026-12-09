@@ -20,42 +20,6 @@ func TestEntryFor_NPMPinsVersion(t *testing.T) {
 	}, got)
 }
 
-func TestEntryFor_HomebrewUsesStablePath(t *testing.T) {
-	tests := []struct {
-		name string
-		exe  string
-		want string
-	}{
-		{
-			name: "cask on Apple silicon",
-			exe:  "/opt/homebrew/Caskroom/audiobookshelf-mcp/0.3.0/audiobookshelf-mcp",
-			want: "/opt/homebrew/bin/audiobookshelf-mcp",
-		},
-		{
-			name: "formula on Linux",
-			exe:  "/home/linuxbrew/.linuxbrew/Cellar/audiobookshelf-mcp/0.3.0/bin/audiobookshelf-mcp",
-			want: "/home/linuxbrew/.linuxbrew/bin/audiobookshelf-mcp",
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got := EntryFor(update.MethodHomebrew, tt.exe, "0.3.0")
-
-			assert.Equal(t, tt.want, got.Command)
-			assert.Empty(t, got.Args)
-		})
-	}
-}
-
-func TestEntryFor_HomebrewOutsideTheCellarUsesExe(t *testing.T) {
-	exe := "/somewhere/else/audiobookshelf-mcp"
-
-	got := EntryFor(update.MethodHomebrew, exe, "0.3.0")
-
-	assert.Equal(t, exe, got.Command)
-	assert.Empty(t, got.Args)
-}
-
 func TestEntryFor_GoAndUnknownUseExe(t *testing.T) {
 	tests := []struct {
 		name   string

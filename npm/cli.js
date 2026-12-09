@@ -15,7 +15,7 @@ const PLATFORM_PACKAGES = require("./package.json").optionalDependencies || {};
 
 function noBuild(target) {
   console.error(
-    `audiobookshelf-mcp: no build for ${target}. Install with Homebrew or ` +
+    `audiobookshelf-mcp: no build for ${target}. Install with ` +
       '"go install github.com/sierikov/audiobookshelf-mcp/cmd/audiobookshelf-mcp@latest" instead.',
   );
   process.exitCode = 1;
@@ -25,7 +25,7 @@ function noBuild(target) {
 // because of --omit=optional or a lockfile made on another platform.
 function missingPackage(target) {
   console.error(
-    `audiobookshelf-mcp: the package ${PACKAGE}-${target} is missing. Reinstall without --omit=optional, or install with Homebrew or ` +
+    `audiobookshelf-mcp: the package ${PACKAGE}-${target} is missing. Reinstall without --omit=optional, or install with ` +
       '"go install github.com/sierikov/audiobookshelf-mcp/cmd/audiobookshelf-mcp@latest".',
   );
   process.exitCode = 1;

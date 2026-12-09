@@ -43,7 +43,7 @@ sha256() {
 # 1. Packaging from GoReleaser's real output. dist/artifacts.json is what the
 #    release workflow feeds the script, so use a snapshot build as it is.
 if [ ! -f dist/artifacts.json ]; then
-	HOMEBREW_TAP_GITHUB_TOKEN=${HOMEBREW_TAP_GITHUB_TOKEN:-x} make snapshot >&2
+	make snapshot >&2
 fi
 sh scripts/npm-packages.sh "$version" >&2
 
