@@ -32,8 +32,7 @@ func (s *BrowseWiringSuite) TestListSeries() {
 	}
 	s.StartServer()
 
-	tool := s.tool("list_series")
-	result := s.callTool(tool, map[string]any{"libraryId": "lib-1"})
+	result := s.callTool("list_series", map[string]any{"libraryId": "lib-1"})
 
 	var out struct {
 		Series []seriesSummary `json:"series"`
@@ -69,7 +68,7 @@ func (s *BrowseWiringSuite) TestGetSeries_FullStack() {
 	}
 	s.StartServer()
 
-	result := s.callTool(s.tool("get_series"), map[string]any{"seriesId": "s1"})
+	result := s.callTool("get_series", map[string]any{"seriesId": "s1"})
 
 	s.JSONEq(`{"id":"s1","name":"Holly Gibney","description":"Crime","books":[
 		{"id":"li_outsider","mediaType":"book","title":"The Outsider","author":"Stephen King","duration":"15h 0m","sequence":"1"},
@@ -97,7 +96,7 @@ func (s *BrowseWiringSuite) TestGetAuthor() {
 	}
 	s.StartServer()
 
-	result := s.callTool(s.tool("get_author"), map[string]any{"authorId": "a-1"})
+	result := s.callTool("get_author", map[string]any{"authorId": "a-1"})
 
 	s.JSONEq(`{"id":"a-1","name":"Terry Pratchett","description":"English author","numBooks":2,"books":[
 		{"id":"b1","title":"Guards! Guards!","series":[{"name":"Discworld","sequence":"8"}],"duration":"10h 0m"},
@@ -110,7 +109,7 @@ func (s *BrowseWiringSuite) TestGetAuthor_NoListOfBooksIsAnError() {
 	s.routes["/api/authors/a-1"] = map[string]any{"id": "a-1", "name": "Kurt Vonnegut", "numBooks": 0}
 	s.StartServer()
 
-	result := s.callTool(s.tool("get_author"), map[string]any{"authorId": "a-1"})
+	result := s.callTool("get_author", map[string]any{"authorId": "a-1"})
 
 	s.True(result.IsError)
 	s.Equal("failed to get author: author a-1: Audiobookshelf sent no list of books", resultText(result))
@@ -129,8 +128,7 @@ func (s *BrowseWiringSuite) TestListCollections() {
 	}
 	s.StartServer()
 
-	tool := s.tool("list_collections")
-	result := s.callTool(tool, map[string]any{"libraryId": "lib-1"})
+	result := s.callTool("list_collections", map[string]any{"libraryId": "lib-1"})
 
 	var out struct {
 		Collections []collectionSummary `json:"collections"`

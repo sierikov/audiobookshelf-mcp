@@ -136,7 +136,7 @@ func (s *CoverArtWiringSuite) TestGenerateCovers_FullStack() {
 	s.hollyRoutes()
 	s.startArt(g)
 
-	result := s.callTool(s.tool("generate_covers"), map[string]any{"covers": []any{
+	result := s.callTool("generate_covers", map[string]any{"covers": []any{
 		map[string]any{"itemId": "li_1", "style": "moody watercolour, muted palette", "premise": "A town in winter."},
 	}})
 
@@ -175,7 +175,7 @@ func (s *CoverArtWiringSuite) TestGenerateCovers_ModelAndTitleFullStack() {
 	s.hollyRoutes()
 	s.startArt(g)
 
-	result := s.callTool(s.tool("generate_covers"), map[string]any{
+	result := s.callTool("generate_covers", map[string]any{
 		"model": "standard",
 		"covers": []any{
 			map[string]any{"itemId": "li_1", "style": "moody watercolour", "title": "Холли"},
@@ -198,12 +198,12 @@ func (s *CoverArtWiringSuite) TestSetCover_MadeCoverFullStack() {
 	g := s.fakeGemini(makesImage)
 	s.hollyRoutes()
 	s.startArt(g)
-	generated := s.callTool(s.tool("generate_covers"), map[string]any{"covers": []any{map[string]any{"itemId": "li_1", "style": "noir"}}})
+	generated := s.callTool("generate_covers", map[string]any{"covers": []any{map[string]any{"itemId": "li_1", "style": "noir"}}})
 	var out madeResult
 	s.resultJSON(generated, &out)
 	s.Require().Len(out.Covers, 1)
 
-	result := s.callTool(s.tool("set_cover"), map[string]any{"itemId": "li_1", "imageId": out.Covers[0].ImageID})
+	result := s.callTool("set_cover", map[string]any{"itemId": "li_1", "imageId": out.Covers[0].ImageID})
 
 	s.Require().False(result.IsError, resultText(result))
 	s.JSONEq(`{"itemId":"li_1","title":"Holly"}`, resultText(result))
@@ -231,11 +231,11 @@ func (s *CoverArtWiringSuite) TestSetCover_ImageForAnotherBookFullStack() {
 	s.hollyRoutes()
 	s.routes["/api/items/li_2"] = abstest.BookItem("li_2", "If It Bleeds", "Stephen King", 3600)
 	s.startArt(g)
-	generated := s.callTool(s.tool("generate_covers"), map[string]any{"covers": []any{map[string]any{"itemId": "li_1", "style": "noir"}}})
+	generated := s.callTool("generate_covers", map[string]any{"covers": []any{map[string]any{"itemId": "li_1", "style": "noir"}}})
 	var out madeResult
 	s.resultJSON(generated, &out)
 
-	result := s.callTool(s.tool("set_cover"), map[string]any{"itemId": "li_2", "imageId": out.Covers[0].ImageID})
+	result := s.callTool("set_cover", map[string]any{"itemId": "li_2", "imageId": out.Covers[0].ImageID})
 
 	assertToolError(s.T(), `failed to set cover: imageId "`+out.Covers[0].ImageID+`": `+service.ErrImageForOtherBook.Error(), result)
 	s.NotEqual("/api/items/li_2/cover", s.srv.LastRequest().URL.Path, "nothing is uploaded")
@@ -246,7 +246,7 @@ func (s *CoverArtWiringSuite) TestSetCover_UnknownImageFullStack() {
 	s.hollyRoutes()
 	s.startArt(g)
 
-	result := s.callTool(s.tool("set_cover"), map[string]any{"itemId": "li_1", "imageId": "gen_0123456789abcdef"})
+	result := s.callTool("set_cover", map[string]any{"itemId": "li_1", "imageId": "gen_0123456789abcdef"})
 
 	s.True(result.IsError)
 	s.Contains(resultText(result), "failed to set cover: imageId")
@@ -258,12 +258,18 @@ func (s *CoverArtWiringSuite) TestSetCover_ImageIDWithoutAKeyFullStack() {
 	s.hollyRoutes()
 	s.StartServer() // no CoverArt, as without a Gemini key
 
-	result := s.callTool(s.tool("set_cover"), map[string]any{"itemId": "li_1", "imageId": "gen_0123456789abcdef"})
+	result := s.callTool("set_cover", map[string]any{"itemId": "li_1", "imageId": "gen_0123456789abcdef"})
 
 	assertToolError(s.T(), "failed to set cover: made covers need a Gemini API key: run audiobookshelf-mcp setup", result)
 	s.Nil(s.srv.LastRequest())
-	s.Nil(s.tool("generate_covers"), "the paid tools are not there without a key")
-	s.Nil(s.tool("clean_cover"))
+	listed, err := connectSession(s.T(), NewServer(s.svcs, Options{Toolsets: []string{"all"}})).ListTools(s.T().Context(), nil)
+	s.Require().NoError(err)
+	names := make([]string, 0, len(listed.Tools))
+	for _, tool := range listed.Tools {
+		names = append(names, tool.Name)
+	}
+	s.NotContains(names, "generate_covers", "the paid tools are not there without a key")
+	s.NotContains(names, "clean_cover")
 }
 
 func (s *CoverArtWiringSuite) TestGenerateCovers_QuotaStopsTheCallFullStack() {
@@ -271,7 +277,7 @@ func (s *CoverArtWiringSuite) TestGenerateCovers_QuotaStopsTheCallFullStack() {
 	s.hollyRoutes()
 	s.startArt(g)
 
-	result := s.callTool(s.tool("generate_covers"), map[string]any{"covers": []any{map[string]any{"itemId": "li_1", "style": "noir"}}})
+	result := s.callTool("generate_covers", map[string]any{"covers": []any{map[string]any{"itemId": "li_1", "style": "noir"}}})
 
 	s.False(result.IsError, "a stopped call is a result: what was made before is in it")
 	var out madeResult
@@ -292,7 +298,7 @@ func (s *CoverArtWiringSuite) TestCleanCover_FullStack() {
 	s.hollyRoutes()
 	s.startArt(g)
 
-	result := s.callTool(s.tool("clean_cover"), map[string]any{"itemId": "li_1", "instructions": "remove the store label at the bottom"})
+	result := s.callTool("clean_cover", map[string]any{"itemId": "li_1", "instructions": "remove the store label at the bottom"})
 
 	s.Require().False(result.IsError, resultText(result))
 	s.Require().Len(result.Content, 3, "the text block, the current cover and the cleaned one")
@@ -327,7 +333,7 @@ func (s *CoverArtWiringSuite) TestCleanCover_IsSquareWhateverTheLibraryFullStack
 	s.bookInABookShapedLibrary()
 	s.startArt(g)
 
-	result := s.callTool(s.tool("clean_cover"), map[string]any{"itemId": "li_1", "instructions": "remove the store label at the bottom"})
+	result := s.callTool("clean_cover", map[string]any{"itemId": "li_1", "instructions": "remove the store label at the bottom"})
 
 	s.Require().False(result.IsError, resultText(result))
 	s.Contains(g.bodies.Load(), `"aspectRatio":"1:1"`, "square, though the library says book-shaped")
@@ -341,7 +347,7 @@ func (s *CoverArtWiringSuite) TestGenerateCovers_IsSquareWhateverTheLibraryFullS
 	s.bookInABookShapedLibrary()
 	s.startArt(g)
 
-	result := s.callTool(s.tool("generate_covers"), map[string]any{"covers": []any{map[string]any{"itemId": "li_1", "style": "noir"}}})
+	result := s.callTool("generate_covers", map[string]any{"covers": []any{map[string]any{"itemId": "li_1", "style": "noir"}}})
 
 	s.Require().False(result.IsError, resultText(result))
 	s.Contains(g.bodies.Load(), `"aspectRatio":"1:1"`, "square, though the library says book-shaped")
@@ -353,7 +359,7 @@ func (s *CoverArtWiringSuite) TestCleanCover_StandardModelFullStack() {
 	s.hollyRoutes()
 	s.startArt(g)
 
-	result := s.callTool(s.tool("clean_cover"), map[string]any{
+	result := s.callTool("clean_cover", map[string]any{
 		"itemId": "li_1", "instructions": "remove the store label at the bottom", "model": "standard",
 	})
 
@@ -369,8 +375,8 @@ func (s *CoverArtWiringSuite) TestSpendCountsAcrossCalls() {
 	s.startArt(g)
 	args := map[string]any{"covers": []any{map[string]any{"itemId": "li_1", "style": "noir"}}}
 
-	s.callTool(s.tool("generate_covers"), args)
-	result := s.callTool(s.tool("generate_covers"), args)
+	s.callTool("generate_covers", args)
+	result := s.callTool("generate_covers", args)
 
 	s.Contains(resultText(result), `"spent":{"images":2,"estimatedUSD":"0.28"`, "everything this server has made since it started")
 }

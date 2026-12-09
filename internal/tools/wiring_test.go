@@ -14,9 +14,9 @@ import (
 	"github.com/sierikov/audiobookshelf-mcp/internal/service"
 )
 
-// wiringSuite runs tools on the real services and HTTP client against a fake
-// Audiobookshelf server. These are the original end-to-end handler tests,
-// kept to prove the layers fit together. Set routes, then call StartServer.
+// wiringSuite calls tools through a client session, on the real services and
+// HTTP client, against a fake Audiobookshelf server, to prove the layers fit
+// together. Set routes, then call StartServer.
 type wiringSuite struct {
 	suite.Suite
 	routes map[string]any
@@ -70,18 +70,11 @@ func (s *wiringSuite) StartServer() {
 	}
 }
 
-// tool returns the named tool wired to the services.
-func (s *wiringSuite) tool(name string) *ServerTool {
-	return findTool(AllTools(s.svcs), name)
-}
-
-// callTool invokes a tool handler with the given args.
-func (s *wiringSuite) callTool(tool *ServerTool, args map[string]any) *mcp.CallToolResult {
+// callTool calls the named tool the way a client does, so the SDK checks the
+// arguments against the schema and encodes the result.
+func (s *wiringSuite) callTool(name string, args map[string]any) *mcp.CallToolResult {
 	s.T().Helper()
-	s.Require().NotNil(tool, "tool must not be nil")
-	result, err := tool.Handler(context.Background(), &mcp.CallToolRequest{}, args)
-	s.Require().NoError(err)
-	return result
+	return callOverProtocol(s.T(), s.svcs, name, args)
 }
 
 // resultJSON unmarshals the text content into v.

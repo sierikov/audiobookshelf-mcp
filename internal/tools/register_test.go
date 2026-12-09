@@ -254,6 +254,50 @@ func TestRegister_ValidCallsReachTheServices(t *testing.T) {
 				s.Browse.(*MockBrowseService).EXPECT().
 					Collections(mock.Anything, "lib-1", service.Page{Limit: 2}).Return(service.CollectionsPage{}, nil)
 			}, ""},
+		{"get_chapters", map[string]any{"itemId": "li_1"},
+			func(s Services) {
+				s.Chapters.(*MockChapterService).EXPECT().Get(mock.Anything, "li_1").Return(service.BookChapters{ID: "li_1", Title: "Holly"}, nil)
+			}, "Holly"},
+		{"search_audible", map[string]any{"itemId": "li_1", "region": "de", "title": "Holly"},
+			func(s Services) {
+				s.Chapters.(*MockChapterService).EXPECT().SearchAudible(mock.Anything, "li_1", "de", "Holly", "").
+					Return(service.AudibleSearch{Book: service.Item{ID: "li_1", Title: "Holly"}, Region: "de"}, nil)
+			}, `"region":"de"`},
+		{"get_audible_chapters", map[string]any{"asin": "B0C1", "region": "uk"},
+			func(s Services) {
+				s.Chapters.(*MockChapterService).EXPECT().AudibleChapters(mock.Anything, "B0C1", "uk").
+					Return(service.AudibleChapters{ASIN: "B0C1", Region: "uk"}, nil)
+			}, "B0C1"},
+		{"rename_chapters", map[string]any{"itemId": "li_1", "titles": []any{"One", "Two"}},
+			func(s Services) {
+				s.Chapters.(*MockChapterService).EXPECT().Rename(mock.Anything, "li_1", []string{"One", "Two"}).
+					Return(service.ChapterChange{Updated: true}, nil)
+			}, `"updated":true`},
+		{"get_metadata_overview", map[string]any{"libraryId": "lib-1"},
+			func(s Services) {
+				s.Metadata.(*MockMetadataService).EXPECT().Overview(mock.Anything, "lib-1").
+					Return(service.MetadataOverview{LibraryID: "lib-1", Books: 3}, nil)
+			}, `"books":3`},
+		{"search_book_metadata", map[string]any{"itemId": "li_1", "provider": "audible", "region": "de", "limit": 2},
+			func(s Services) {
+				s.Metadata.(*MockMetadataService).EXPECT().SearchBooks(mock.Anything, "li_1", "audible", "de", "", "").
+					Return(service.MetadataSearch{Provider: "audible"}, nil)
+			}, `"provider":"audible"`},
+		{"remove_genres", map[string]any{"itemIds": []any{"li_1"}, "genres": []any{"Fantasy"}},
+			func(s Services) {
+				s.Metadata.(*MockMetadataService).EXPECT().RemoveGenres(mock.Anything, []string{"li_1"}, []string{"Fantasy"}).
+					Return(service.ListChangeResult{Changed: 1}, nil)
+			}, `"changed":1`},
+		{"add_tags", map[string]any{"itemIds": []any{"li_1"}, "tags": []any{"to-read"}},
+			func(s Services) {
+				s.Metadata.(*MockMetadataService).EXPECT().AddTags(mock.Anything, []string{"li_1"}, []string{"to-read"}).
+					Return(service.ListChangeResult{Changed: 1}, nil)
+			}, `"changed":1`},
+		{"remove_tags", map[string]any{"itemIds": []any{"li_1"}, "tags": []any{"to-read"}},
+			func(s Services) {
+				s.Metadata.(*MockMetadataService).EXPECT().RemoveTags(mock.Anything, []string{"li_1"}, []string{"to-read"}).
+					Return(service.ListChangeResult{Changed: 1}, nil)
+			}, `"changed":1`},
 		{"set_chapters", map[string]any{"itemId": "li_1", "chapters": []any{
 			map[string]any{"start": 0, "title": "Prologue"}, map[string]any{"start": 90.5, "title": "One"},
 		}},

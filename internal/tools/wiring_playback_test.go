@@ -27,8 +27,7 @@ func (s *PlaybackWiringSuite) TestGetListeningStats() {
 	}
 	s.StartServer()
 
-	tool := s.tool("get_listening_stats")
-	result := s.callTool(tool, map[string]any{})
+	result := s.callTool("get_listening_stats", map[string]any{})
 
 	var stats listeningStatsOutput
 	s.resultJSON(result, &stats)
@@ -52,8 +51,7 @@ func (s *PlaybackWiringSuite) TestGetListeningSessions() {
 	}
 	s.StartServer()
 
-	tool := s.tool("get_listening_sessions")
-	result := s.callTool(tool, map[string]any{})
+	result := s.callTool("get_listening_sessions", map[string]any{})
 
 	var out struct {
 		Sessions []sessionSummary `json:"sessions"`
@@ -72,8 +70,7 @@ func (s *PlaybackWiringSuite) TestGetMediaProgress() {
 	s.routes["/api/me/progress/item-1"] = abstest.Progress("prog-1", "item-1", 43200.0, 0.5, 21600.0, false)
 	s.StartServer()
 
-	tool := s.tool("get_media_progress")
-	result := s.callTool(tool, map[string]any{"itemId": "item-1"})
+	result := s.callTool("get_media_progress", map[string]any{"itemId": "item-1"})
 
 	var out progressOutput
 	s.resultJSON(result, &out)
@@ -89,8 +86,7 @@ func (s *PlaybackWiringSuite) TestGetMediaProgress_WithEpisode() {
 	s.routes["/api/me/progress/item-1/ep-1"] = abstest.Progress("prog-ep-1", "item-1", 1800.0, 1.0, 1800.0, true)
 	s.StartServer()
 
-	tool := s.tool("get_media_progress")
-	result := s.callTool(tool, map[string]any{"itemId": "item-1", "episodeId": "ep-1"})
+	result := s.callTool("get_media_progress", map[string]any{"itemId": "item-1", "episodeId": "ep-1"})
 
 	var out progressOutput
 	s.resultJSON(result, &out)
@@ -102,8 +98,7 @@ func (s *PlaybackWiringSuite) TestGetMediaProgress_WithEpisode() {
 func (s *PlaybackWiringSuite) TestGetMediaProgress_NotFound() {
 	s.StartServer()
 
-	tool := s.tool("get_media_progress")
-	result := s.callTool(tool, map[string]any{"itemId": "nonexistent"})
+	result := s.callTool("get_media_progress", map[string]any{"itemId": "nonexistent"})
 
 	s.True(result.IsError)
 }

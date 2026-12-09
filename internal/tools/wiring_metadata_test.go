@@ -30,7 +30,7 @@ func (s *MetadataWiringSuite) TestAddGenres_FullStack() {
 	s.routeSolaris()
 	s.StartServer()
 
-	result := s.callTool(s.tool("add_genres"), map[string]any{
+	result := s.callTool("add_genres", map[string]any{
 		"itemIds": []any{"li_1"},
 		"genres":  []any{"Science Fiction"},
 	})
@@ -50,7 +50,7 @@ func (s *MetadataWiringSuite) TestUpdateItems_FullStack() {
 	s.routeSolaris()
 	s.StartServer()
 
-	result := s.callTool(s.tool("update_items"), map[string]any{
+	result := s.callTool("update_items", map[string]any{
 		"items": []any{map[string]any{"itemId": "li_1", "language": "Russian"}},
 	})
 
@@ -74,7 +74,7 @@ func (s *MetadataWiringSuite) TestUpdateItems_SubtitleFullStack() {
 	s.routes["/api/items/batch/update"] = map[string]any{"success": true, "updates": 1}
 	s.StartServer()
 
-	result := s.callTool(s.tool("update_items"), map[string]any{
+	result := s.callTool("update_items", map[string]any{
 		"items": []any{map[string]any{"itemId": "li_1", "subtitle": ""}},
 	})
 
@@ -103,7 +103,7 @@ func (s *MetadataWiringSuite) TestUpdateItems_TitleFullStack() {
 	s.routes["/api/items/batch/update"] = map[string]any{"success": true, "updates": 1}
 	s.StartServer()
 
-	result := s.callTool(s.tool("update_items"), map[string]any{
+	result := s.callTool("update_items", map[string]any{
 		"items": []any{map[string]any{"itemId": "li_1", "title": "Нетопырь", "publishedYear": "2010"}},
 	})
 
@@ -125,7 +125,7 @@ func (s *MetadataWiringSuite) TestUpdateItems_SeriesFullStack() {
 	s.routeSolaris()
 	s.StartServer()
 
-	result := s.callTool(s.tool("update_items"), map[string]any{
+	result := s.callTool("update_items", map[string]any{
 		"items": []any{map[string]any{
 			"itemId": "li_1",
 			"series": []any{map[string]any{"name": "Holly Gibney", "sequence": "3"}},

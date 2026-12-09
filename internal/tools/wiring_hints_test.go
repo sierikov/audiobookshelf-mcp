@@ -36,7 +36,7 @@ func (s *HintsWiringSuite) TestRefusedTokenOnARead() {
 	s.routes["/api/libraries"] = abstest.Raw{Status: http.StatusUnauthorized, ContentType: "text/plain", Body: []byte("Unauthorized")}
 	s.StartServer()
 
-	result := s.callTool(s.tool("list_libraries"), nil)
+	result := s.callTool("list_libraries", nil)
 
 	assertToolError(s.T(), "failed to list libraries: ABS API 401: Unauthorized\n"+tokenHint, result)
 }
@@ -47,7 +47,7 @@ func (s *HintsWiringSuite) TestMissingPermissionOnARead() {
 	}
 	s.StartServer()
 
-	result := s.callTool(s.tool("get_item"), map[string]any{"itemId": "li_1"})
+	result := s.callTool("get_item", map[string]any{"itemId": "li_1"})
 
 	assertToolError(s.T(), "failed to get item: ABS API 403: Forbidden\n"+permHint, result)
 }
@@ -59,7 +59,7 @@ func (s *HintsWiringSuite) TestMissingPermissionOnAWrite() {
 	s.routes["/api/items/batch/update"] = abstest.Raw{Status: http.StatusForbidden, ContentType: "text/plain", Body: []byte("Forbidden")}
 	s.StartServer()
 
-	result := s.callTool(s.tool("add_genres"), map[string]any{"itemIds": []any{"li_1"}, "genres": []any{"Science Fiction"}})
+	result := s.callTool("add_genres", map[string]any{"itemIds": []any{"li_1"}, "genres": []any{"Science Fiction"}})
 
 	s.True(result.IsError)
 	s.Contains(resultText(result), "ABS API 403: Forbidden")
@@ -70,7 +70,7 @@ func (s *HintsWiringSuite) TestAnotherStatusGetsNoHint() {
 	s.routes["/api/items/li_1"] = abstest.Raw{Status: http.StatusInternalServerError, ContentType: "text/plain", Body: []byte("boom")}
 	s.StartServer()
 
-	result := s.callTool(s.tool("get_item"), map[string]any{"itemId": "li_1"})
+	result := s.callTool("get_item", map[string]any{"itemId": "li_1"})
 
 	assertToolError(s.T(), "failed to get item: ABS API 500: boom", result)
 }

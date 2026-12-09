@@ -30,8 +30,7 @@ func (s *ItemsWiringSuite) TestGetItem_Book() {
 	}, 43200.0)
 	s.StartServer()
 
-	tool := s.tool("get_item")
-	result := s.callTool(tool, map[string]any{"itemId": "item-1"})
+	result := s.callTool("get_item", map[string]any{"itemId": "item-1"})
 
 	var d itemDetail
 	s.resultJSON(result, &d)
@@ -63,7 +62,7 @@ func (s *ItemsWiringSuite) TestGetItem_BookListsInUpdateItemsShape() {
 	}, 36000.0)
 	s.StartServer()
 
-	result := s.callTool(s.tool("get_item"), map[string]any{"itemId": "item-1"})
+	result := s.callTool("get_item", map[string]any{"itemId": "item-1"})
 
 	s.JSONEq(`{
 		"id":"item-1","mediaType":"book","title":"Joyland",
@@ -78,8 +77,7 @@ func (s *ItemsWiringSuite) TestGetItem_Podcast() {
 	s.routes["/api/items/pod-1"] = abstest.PodcastItem("pod-1", "Hardcore History", "Dan Carlin", 68)
 	s.StartServer()
 
-	tool := s.tool("get_item")
-	result := s.callTool(tool, map[string]any{"itemId": "pod-1"})
+	result := s.callTool("get_item", map[string]any{"itemId": "pod-1"})
 
 	var d itemDetail
 	s.resultJSON(result, &d)
@@ -92,8 +90,7 @@ func (s *ItemsWiringSuite) TestGetItem_Podcast() {
 func (s *ItemsWiringSuite) TestGetItem_MissingParam() {
 	s.StartServer()
 
-	tool := s.tool("get_item")
-	result := s.callTool(tool, map[string]any{})
+	result := s.callTool("get_item", map[string]any{})
 
 	s.True(result.IsError)
 }
@@ -101,8 +98,7 @@ func (s *ItemsWiringSuite) TestGetItem_MissingParam() {
 func (s *ItemsWiringSuite) TestGetItem_NotFound() {
 	s.StartServer()
 
-	tool := s.tool("get_item")
-	result := s.callTool(tool, map[string]any{"itemId": "nonexistent"})
+	result := s.callTool("get_item", map[string]any{"itemId": "nonexistent"})
 
 	s.True(result.IsError)
 }
@@ -116,8 +112,7 @@ func (s *ItemsWiringSuite) TestGetItemsInProgress() {
 	s.routes["/api/me/progress/item-1"] = abstest.Progress("item-1", "item-1", 43200.0, 0.25, 10800.0, false)
 	s.StartServer()
 
-	tool := s.tool("get_items_in_progress")
-	result := s.callTool(tool, map[string]any{})
+	result := s.callTool("get_items_in_progress", map[string]any{})
 
 	var items []inProgressItem
 	s.resultJSON(result, &items)
@@ -134,8 +129,7 @@ func (s *ItemsWiringSuite) TestGetItemsInProgress_Empty() {
 	}
 	s.StartServer()
 
-	tool := s.tool("get_items_in_progress")
-	result := s.callTool(tool, map[string]any{})
+	result := s.callTool("get_items_in_progress", map[string]any{})
 
 	var items []inProgressItem
 	s.resultJSON(result, &items)

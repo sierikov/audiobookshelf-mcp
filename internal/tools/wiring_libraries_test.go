@@ -25,8 +25,7 @@ func (s *LibrariesWiringSuite) TestListLibraries() {
 	}
 	s.StartServer()
 
-	tool := s.tool("list_libraries")
-	result := s.callTool(tool, nil)
+	result := s.callTool("list_libraries", nil)
 
 	var libs []librarySummary
 	s.resultJSON(result, &libs)
@@ -48,8 +47,7 @@ func (s *LibrariesWiringSuite) TestSearchLibrary_Books() {
 	}
 	s.StartServer()
 
-	tool := s.tool("search_library")
-	result := s.callTool(tool, map[string]any{"libraryId": "lib-1", "query": "wizard"})
+	result := s.callTool("search_library", map[string]any{"libraryId": "lib-1", "query": "wizard"})
 
 	var results []searchResultItem
 	s.resultJSON(result, &results)
@@ -65,8 +63,7 @@ func (s *LibrariesWiringSuite) TestSearchLibrary_NoResults() {
 	s.routes["/api/libraries/lib-1/search"] = abstest.EmptySearchResults()
 	s.StartServer()
 
-	tool := s.tool("search_library")
-	result := s.callTool(tool, map[string]any{"libraryId": "lib-1", "query": "nonexistent"})
+	result := s.callTool("search_library", map[string]any{"libraryId": "lib-1", "query": "nonexistent"})
 
 	s.Equal(`No results found for "nonexistent"`, resultText(result))
 }
@@ -74,8 +71,7 @@ func (s *LibrariesWiringSuite) TestSearchLibrary_NoResults() {
 func (s *LibrariesWiringSuite) TestSearchLibrary_MissingRequiredParam() {
 	s.StartServer()
 
-	tool := s.tool("search_library")
-	result := s.callTool(tool, map[string]any{"query": "test"})
+	result := s.callTool("search_library", map[string]any{"query": "test"})
 
 	s.True(result.IsError)
 }
@@ -89,8 +85,7 @@ func (s *LibrariesWiringSuite) TestSearchLibrary_AuthorsAndSeries() {
 	}
 	s.StartServer()
 
-	tool := s.tool("search_library")
-	result := s.callTool(tool, map[string]any{"libraryId": "lib-1", "query": "sanderson"})
+	result := s.callTool("search_library", map[string]any{"libraryId": "lib-1", "query": "sanderson"})
 
 	var results []searchResultItem
 	s.resultJSON(result, &results)
@@ -113,8 +108,7 @@ func (s *LibrariesWiringSuite) TestListLibraryItems() {
 	}
 	s.StartServer()
 
-	tool := s.tool("list_library_items")
-	result := s.callTool(tool, map[string]any{"libraryId": "lib-1"})
+	result := s.callTool("list_library_items", map[string]any{"libraryId": "lib-1"})
 
 	var out struct {
 		Items []libraryItemSummary `json:"items"`
@@ -138,8 +132,7 @@ func (s *LibrariesWiringSuite) TestListLibraryItems_Podcast() {
 	}
 	s.StartServer()
 
-	tool := s.tool("list_library_items")
-	result := s.callTool(tool, map[string]any{"libraryId": "lib-2"})
+	result := s.callTool("list_library_items", map[string]any{"libraryId": "lib-2"})
 
 	s.False(result.IsError)
 }

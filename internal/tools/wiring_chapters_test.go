@@ -30,7 +30,7 @@ func (s *ChaptersWiringSuite) TestSetChapters_FullStack() {
 	s.routes["/api/items/item-1/chapters"] = map[string]any{"success": true, "updated": true}
 	s.StartServer()
 
-	result := s.callTool(s.tool("set_chapters"), map[string]any{
+	result := s.callTool("set_chapters", map[string]any{
 		"itemId": "item-1",
 		"chapters": []any{
 			map[string]any{"start": 0.0, "title": "Opening"},
@@ -127,7 +127,7 @@ func (s *ChaptersWiringSuite) TestDetectChapterBreaks_RealFFmpegFindsThePause() 
 		"around the pause": {"itemId": "item-1", "around": []any{20.0}, "radius": 10.0},
 	} {
 		s.Run(name, func() {
-			result := s.callTool(s.tool("detect_chapter_breaks"), args)
+			result := s.callTool("detect_chapter_breaks", args)
 
 			s.Require().False(result.IsError, resultText(result))
 			var out breaksResult
@@ -153,7 +153,7 @@ func (s *ChaptersWiringSuite) TestDetectChapterBreaks_RealFFmpegFindsAPauseSplit
 	s.routes["/api/items/item-1/file/102"] = abstest.File{Name: "part2.mp3", Data: makeMP3(s.T(), ffmpeg, piece{false, 1}, piece{true, 20})}
 	s.StartServer()
 
-	result := s.callTool(s.tool("detect_chapter_breaks"), map[string]any{"itemId": "item-1", "minPause": 1.5})
+	result := s.callTool("detect_chapter_breaks", map[string]any{"itemId": "item-1", "minPause": 1.5})
 
 	s.Require().False(result.IsError, resultText(result))
 	var out breaksResult
@@ -175,7 +175,7 @@ func (s *ChaptersWiringSuite) TestDetectChapterBreaks_RealFFmpegJoinsAPauseBetwe
 	s.routes["/api/items/item-1/file/102"] = abstest.File{Name: "part2.mp3", Data: makeMP3(s.T(), ffmpeg, piece{false, 2}, piece{true, 20})}
 	s.StartServer()
 
-	result := s.callTool(s.tool("detect_chapter_breaks"), map[string]any{"itemId": "item-1", "count": 2.0})
+	result := s.callTool("detect_chapter_breaks", map[string]any{"itemId": "item-1", "count": 2.0})
 
 	s.Require().False(result.IsError, resultText(result))
 	var out breaksResult

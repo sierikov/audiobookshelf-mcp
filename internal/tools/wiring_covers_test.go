@@ -53,7 +53,7 @@ func (s *CoversWiringSuite) TestSearchCovers_FullStack() {
 	s.routes["/api/search/covers"] = map[string]any{"results": []any{images.URL + "/holly.jpg"}}
 	s.StartServer()
 
-	result := s.callTool(s.tool("search_covers"), map[string]any{"itemId": "li_1"})
+	result := s.callTool("search_covers", map[string]any{"itemId": "li_1"})
 
 	s.Require().False(result.IsError, resultText(result))
 	s.Require().Len(result.Content, 3, "one text block and two images")
@@ -79,7 +79,7 @@ func (s *CoversWiringSuite) TestSearchCovers_BookWithoutCoverFullStack() {
 	s.routes["/api/search/covers"] = map[string]any{"results": []any{images.URL + "/holly.jpg", images.URL + "/holly-2.jpg"}}
 	s.StartServer()
 
-	result := s.callTool(s.tool("search_covers"), map[string]any{"itemId": "li_1", "provider": "audible"})
+	result := s.callTool("search_covers", map[string]any{"itemId": "li_1", "provider": "audible"})
 
 	s.Require().False(result.IsError, resultText(result))
 	s.Len(result.Content, 3, "the text block and both candidates; no cover is not an error")
@@ -96,7 +96,7 @@ func (s *CoversWiringSuite) TestSearchCovers_CurrentCoverThatCannotBeReadFullSta
 	s.routes["/api/search/covers"] = map[string]any{"results": []any{images.URL + "/holly.jpg"}}
 	s.StartServer()
 
-	result := s.callTool(s.tool("search_covers"), map[string]any{"itemId": "li_1"})
+	result := s.callTool("search_covers", map[string]any{"itemId": "li_1"})
 
 	s.Require().False(result.IsError, resultText(result))
 	s.Require().Len(result.Content, 2, "the text block and the one candidate")
@@ -114,7 +114,7 @@ func (s *CoversWiringSuite) TestSearchCovers_URLsFullStack() {
 	s.StartServer()
 
 	found := images.URL + "/found.jpg"
-	result := s.callTool(s.tool("search_covers"), map[string]any{"itemId": "li_1", "urls": []any{found}})
+	result := s.callTool("search_covers", map[string]any{"itemId": "li_1", "urls": []any{found}})
 
 	s.Require().False(result.IsError, resultText(result))
 	s.Require().Len(result.Content, 3, "one text block, the current cover and the cover found")
@@ -141,7 +141,7 @@ func (s *CoversWiringSuite) TestSearchCovers_LocalNetworkURLFullStack() {
 	s.StartServer()
 
 	found := images.URL + "/found.jpg"
-	result := s.callTool(s.tool("search_covers"), map[string]any{"itemId": "li_1", "urls": []any{found}})
+	result := s.callTool("search_covers", map[string]any{"itemId": "li_1", "urls": []any{found}})
 
 	s.Require().False(result.IsError, resultText(result))
 	s.Contains(resultText(result), `{"index":1,"url":"`+found+`","problem":"points into a local network"}`)
@@ -155,11 +155,13 @@ func (s *CoversWiringSuite) TestSearchCovers_TooManyURLsFullStack() {
 		urls[i] = fmt.Sprintf("https://img.example/%d.jpg", i)
 	}
 
-	result := s.callTool(s.tool("search_covers"), map[string]any{"itemId": "li_1", "urls": urls})
+	result := s.callTool("search_covers", map[string]any{"itemId": "li_1", "urls": urls})
 
-	// The schema allows at most 5 before the handler runs; the service checks too.
+	// The schema stops a sixth URL before the handler runs; the service checks
+	// the count too (covers_test.go).
 	s.True(result.IsError)
-	s.Equal("cover search failed: give 1 to 5 cover URLs, not 6", resultText(result))
+	s.Equal("invalid arguments for search_covers: validating /properties/urls: maxItems: array length 6 is greater than 5", resultText(result))
+	s.Nil(s.srv.LastRequest(), "Audiobookshelf got no request")
 }
 
 func (s *CoversWiringSuite) TestSetCover_FullStack() {
@@ -167,7 +169,7 @@ func (s *CoversWiringSuite) TestSetCover_FullStack() {
 	s.routes["/api/items/li_1/cover"] = map[string]any{"success": true, "cover": "/metadata/items/li_1/cover.jpg"}
 	s.StartServer()
 
-	result := s.callTool(s.tool("set_cover"), map[string]any{"itemId": "li_1", "url": "https://img.example/holly.jpg"})
+	result := s.callTool("set_cover", map[string]any{"itemId": "li_1", "url": "https://img.example/holly.jpg"})
 
 	s.Require().False(result.IsError, resultText(result))
 	s.JSONEq(`{"url":"https://img.example/holly.jpg"}`, string(s.srv.LastBodyFor("/api/items/li_1/cover")))
@@ -181,7 +183,7 @@ func (s *CoversWiringSuite) TestSetCover_ForbiddenFullStack() {
 	}
 	s.StartServer()
 
-	result := s.callTool(s.tool("set_cover"), map[string]any{"itemId": "li_1", "url": "https://img.example/holly.jpg"})
+	result := s.callTool("set_cover", map[string]any{"itemId": "li_1", "url": "https://img.example/holly.jpg"})
 
 	assertToolError(s.T(), "failed to set cover: the Audiobookshelf user needs the Update and Upload permissions", result)
 }
@@ -196,7 +198,7 @@ func (s *CoversWiringSuite) TestGetCoverPrompt_FullStack() {
 	s.routes["/api/libraries/lib_1"] = map[string]any{"id": "lib_1", "name": "Audiobooks", "settings": map[string]any{"coverAspectRatio": 0}}
 	s.StartServer()
 
-	result := s.callTool(s.tool("get_cover_prompt"), map[string]any{"itemId": "li_1", "style": "Moody watercolour", "premise": "A town in winter."})
+	result := s.callTool("get_cover_prompt", map[string]any{"itemId": "li_1", "style": "Moody watercolour", "premise": "A town in winter."})
 
 	s.Require().False(result.IsError, resultText(result))
 	var out struct {
@@ -221,7 +223,7 @@ func (s *CoversWiringSuite) TestGetCoverPrompt_CleanFullStack() {
 	s.routes["/api/libraries/lib_1"] = map[string]any{"id": "lib_1", "name": "Audiobooks", "settings": map[string]any{"coverAspectRatio": 0}}
 	s.StartServer()
 
-	result := s.callTool(s.tool("get_cover_prompt"), map[string]any{"itemId": "li_1", "instructions": "remove the store label at the bottom"})
+	result := s.callTool("get_cover_prompt", map[string]any{"itemId": "li_1", "instructions": "remove the store label at the bottom"})
 
 	s.Require().False(result.IsError, resultText(result))
 	var out struct {
@@ -242,7 +244,7 @@ func (s *CoversWiringSuite) TestGetCoverPrompt_CleanFullStack() {
 func (s *CoversWiringSuite) TestGetCoverPrompt_BothStyleAndInstructionsFullStack() {
 	s.StartServer()
 
-	result := s.callTool(s.tool("get_cover_prompt"), map[string]any{"itemId": "li_1", "style": "noir", "instructions": "remove the label"})
+	result := s.callTool("get_cover_prompt", map[string]any{"itemId": "li_1", "style": "noir", "instructions": "remove the label"})
 
 	assertToolError(s.T(), "failed to write the cover prompt: "+service.ErrStyleOrInstructions.Error(), result)
 }
