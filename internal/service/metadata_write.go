@@ -113,7 +113,7 @@ func (s *Metadata) changeLists(ctx context.Context, itemIDs, values []string, fi
 		previous := field.of(b)
 		now, changed, conflict := op.apply(previous, values)
 		if conflict != "" {
-			return ListChangeResult{}, &ItemError{Position: i + 1, ItemID: ids[i], Reason: conflict}
+			return ListChangeResult{}, &ItemError{Position: i + 1, ItemID: ids[i], Title: b.Metadata.Title, Reason: conflict}
 		}
 		res.Items[i] = ListChange{ItemID: ids[i], Title: b.Metadata.Title, Previous: previous, Now: now, Values: changed}
 		if !slices.Equal(previous, now) {
@@ -308,12 +308,12 @@ func checkFields(c ItemChange, b *abs.BookMedia, pos int) (ItemChange, error) {
 		newPlain("language", c.Language, m.Language, MaxValueLength),
 		newPlain("subtitle", c.Subtitle, m.Subtitle, MaxSubtitleLength),
 	); reason != "" {
-		return c, &ItemError{Position: pos, ItemID: c.ItemID, Reason: reason}
+		return c, &ItemError{Position: pos, ItemID: c.ItemID, Title: m.Title, Reason: reason}
 	}
 	if isNew(c.Description, m.Description) {
 		cleaned, reason := cleanDescription(*c.Description)
 		if reason != "" {
-			return c, &ItemError{Position: pos, ItemID: c.ItemID, Reason: reason}
+			return c, &ItemError{Position: pos, ItemID: c.ItemID, Title: m.Title, Reason: reason}
 		}
 		c.Description = &cleaned
 	}
@@ -322,7 +322,7 @@ func checkFields(c ItemChange, b *abs.BookMedia, pos int) (ItemChange, error) {
 		newPlain("publisher", c.Publisher, m.Publisher, MaxValueLength),
 		checkYear(c.PublishedYear, m.PublishedYear),
 	); reason != "" {
-		return c, &ItemError{Position: pos, ItemID: c.ItemID, Reason: reason}
+		return c, &ItemError{Position: pos, ItemID: c.ItemID, Title: m.Title, Reason: reason}
 	}
 	return c, nil
 }

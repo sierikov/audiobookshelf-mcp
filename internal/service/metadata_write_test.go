@@ -121,7 +121,7 @@ func TestMetadata_AddGenres_CaseConflict(t *testing.T) {
 			ids:    []string{"li_1"},
 			books:  []abs.LibraryItem{listBook("li_1", "Solaris", []string{"fiction"}, nil)},
 			genres: []string{"Fiction"},
-			want:   `item 1 (li_1): already has "fiction"; remove it before adding "Fiction"`,
+			want:   `item 1 (li_1, "Solaris"): already has "fiction"; remove it before adding "Fiction"`,
 		},
 		{
 			name: "after a book that would change",
@@ -131,14 +131,14 @@ func TestMetadata_AddGenres_CaseConflict(t *testing.T) {
 				listBook("li_1", "Solaris", []string{"fiction"}, nil),
 			},
 			genres: []string{"Horror", "Fiction"},
-			want:   `item 2 (li_1): already has "fiction"; remove it before adding "Fiction"`,
+			want:   `item 2 (li_1, "Solaris"): already has "fiction"; remove it before adding "Fiction"`,
 		},
 		{
 			name:   "stored with surrounding spaces",
 			ids:    []string{"li_1"},
 			books:  []abs.LibraryItem{listBook("li_1", "Solaris", []string{"fiction "}, nil)},
 			genres: []string{"Fiction"},
-			want:   `item 1 (li_1): already has "fiction "; remove it before adding "Fiction"`,
+			want:   `item 1 (li_1, "Solaris"): already has "fiction "; remove it before adding "Fiction"`,
 		},
 	}
 	for _, tt := range tests {
@@ -718,11 +718,11 @@ func updateRefused(t *testing.T, stored abs.LibraryItem, change ItemChange, want
 func TestMetadata_Update_RefusesUnsafeLanguage(t *testing.T) {
 	updateRefused(t, metaBook("li_1", "Solaris", "", "", "English", "", nil, nil),
 		ItemChange{ItemID: "li_1", Language: new("Rus\tsian")},
-		`item 1 (li_1): language ("Rus\tsian") contains the control character U+0009`)
+		`item 1 (li_1, "Solaris"): language ("Rus\tsian") contains the control character U+0009`)
 }
 
 func TestMetadata_Update_RefusesDescriptionWithNoTextLeft(t *testing.T) {
-	const want = `item 1 (li_1): description has no text left once markup outside the allowlist is removed; send "" to clear it`
+	const want = `item 1 (li_1, "Solaris"): description has no text left once markup outside the allowlist is removed; send "" to clear it`
 	for _, d := range []string{"<div></div>", "\u200b", "<script>x</script>", "<p><img src=x></p>", "<p>\u200e\u200d</p>", "&lrm;"} {
 		t.Run(d, func(t *testing.T) {
 			updateRefused(t, nullBook("li_1", "Solaris"), ItemChange{ItemID: "li_1", Description: new(d)}, want)
@@ -733,7 +733,7 @@ func TestMetadata_Update_RefusesDescriptionWithNoTextLeft(t *testing.T) {
 func TestMetadata_Update_RefusesOverlongDescription(t *testing.T) {
 	updateRefused(t, nullBook("li_1", "Solaris"),
 		ItemChange{ItemID: "li_1", Description: new(strings.Repeat("a", MaxDescriptionLength+1))},
-		`item 1 (li_1): description is 10001 characters long; at most 10000`)
+		`item 1 (li_1, "Solaris"): description is 10001 characters long; at most 10000`)
 }
 
 // subtitleBook is a book with a subtitle and nothing else set.
@@ -789,12 +789,12 @@ func TestMetadata_Update_RefusesBadSubtitles(t *testing.T) {
 		want     string
 	}{
 		{"201 characters", strings.Repeat("a", MaxSubtitleLength+1),
-			fmt.Sprintf(`item 1 (li_1): subtitle (%q…) is 201 characters long; at most 200`, strings.Repeat("a", 40))},
+			fmt.Sprintf(`item 1 (li_1, "Solaris"): subtitle (%q…) is 201 characters long; at most 200`, strings.Repeat("a", 40))},
 		{"201 Cyrillic characters", strings.Repeat("я", MaxSubtitleLength+1),
-			fmt.Sprintf(`item 1 (li_1): subtitle (%q…) is 201 characters long; at most 200`, strings.Repeat("я", 40))},
-		{"markup", "<b>A Novel</b>", `item 1 (li_1): subtitle ("<b>A Novel</b>") contains "<"; use plain text without markup`},
-		{"a control character", "A\tNovel", `item 1 (li_1): subtitle ("A\tNovel") contains the control character U+0009`},
-		{"an invisible character", "A\u200b Novel", `item 1 (li_1): subtitle ("A\u200b Novel") contains the invisible character U+200B`},
+			fmt.Sprintf(`item 1 (li_1, "Solaris"): subtitle (%q…) is 201 characters long; at most 200`, strings.Repeat("я", 40))},
+		{"markup", "<b>A Novel</b>", `item 1 (li_1, "Solaris"): subtitle ("<b>A Novel</b>") contains "<"; use plain text without markup`},
+		{"a control character", "A\tNovel", `item 1 (li_1, "Solaris"): subtitle ("A\tNovel") contains the control character U+0009`},
+		{"an invisible character", "A\u200b Novel", `item 1 (li_1, "Solaris"): subtitle ("A\u200b Novel") contains the invisible character U+200B`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -874,7 +874,7 @@ func TestMetadata_Update_RefusesAnEmptyTitle(t *testing.T) {
 	for _, title := range []string{"", " \n"} {
 		t.Run(strconv.Quote(title), func(t *testing.T) {
 			updateRefused(t, detailsBook("li_1", "Нетопырь", "", ""), ItemChange{ItemID: "li_1", Title: new(title)},
-				`item 1 (li_1): title is empty; a book must keep a title`)
+				`item 1 (li_1, "Нетопырь"): title is empty; a book must keep a title`)
 		})
 	}
 }
@@ -886,9 +886,9 @@ func TestMetadata_Update_RefusesBadTitles(t *testing.T) {
 		want  string
 	}{
 		{"201 characters", strings.Repeat("я", MaxTitleLength+1),
-			fmt.Sprintf(`item 1 (li_1): title (%q…) is 201 characters long; at most 200`, strings.Repeat("я", 40))},
-		{"markup", "<b>Нетопырь</b>", `item 1 (li_1): title ("<b>Нетопырь</b>") contains "<"; use plain text without markup`},
-		{"an invisible character", "Нето\u200bпырь", `item 1 (li_1): title ("Нето\u200bпырь") contains the invisible character U+200B`},
+			fmt.Sprintf(`item 1 (li_1, "Неотопырь"): title (%q…) is 201 characters long; at most 200`, strings.Repeat("я", 40))},
+		{"markup", "<b>Нетопырь</b>", `item 1 (li_1, "Неотопырь"): title ("<b>Нетопырь</b>") contains "<"; use plain text without markup`},
+		{"an invisible character", "Нето\u200bпырь", `item 1 (li_1, "Неотопырь"): title ("Нето\u200bпырь") contains the invisible character U+200B`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -904,9 +904,9 @@ func TestMetadata_Update_RefusesBadPublishers(t *testing.T) {
 		want      string
 	}{
 		{"65 characters", strings.Repeat("a", MaxValueLength+1),
-			fmt.Sprintf(`item 1 (li_1): publisher (%q…) is 65 characters long; at most 64`, strings.Repeat("a", 40))},
-		{"markup", "<i>Audible</i>", `item 1 (li_1): publisher ("<i>Audible</i>") contains "<"; use plain text without markup`},
-		{"a control character", "Random\tHouse", `item 1 (li_1): publisher ("Random\tHouse") contains the control character U+0009`},
+			fmt.Sprintf(`item 1 (li_1, "The Stand"): publisher (%q…) is 65 characters long; at most 64`, strings.Repeat("a", 40))},
+		{"markup", "<i>Audible</i>", `item 1 (li_1, "The Stand"): publisher ("<i>Audible</i>") contains "<"; use plain text without markup`},
+		{"a control character", "Random\tHouse", `item 1 (li_1, "The Stand"): publisher ("Random\tHouse") contains the control character U+0009`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -919,7 +919,7 @@ func TestMetadata_Update_RefusesYearsThatAreNotFourDigits(t *testing.T) {
 	for _, year := range []string{"12", "20123", "2012-05", "MMXII", "２０１２", "+201"} {
 		t.Run(year, func(t *testing.T) {
 			updateRefused(t, detailsBook("li_1", "The Stand", "", ""), ItemChange{ItemID: "li_1", PublishedYear: new(year)},
-				fmt.Sprintf(`item 1 (li_1): publishedYear (%q) is not a four-digit year such as "2012"`, year))
+				fmt.Sprintf(`item 1 (li_1, "The Stand"): publishedYear (%q) is not a four-digit year such as "2012"`, year))
 		})
 	}
 }
@@ -984,7 +984,7 @@ func TestMetadata_Update_ErrorQuotesOnlyTheStartOfALongValue(t *testing.T) {
 
 	_, err := NewMetadata(api).Update(t.Context(), []ItemChange{{ItemID: "li_1", Language: new(strings.Repeat("a", 16000))}})
 
-	require.EqualError(t, err, fmt.Sprintf(`item 1 (li_1): language (%q…) is 16000 characters long; at most 64`, strings.Repeat("a", 40)))
+	require.EqualError(t, err, fmt.Sprintf(`item 1 (li_1, "Solaris"): language (%q…) is 16000 characters long; at most 64`, strings.Repeat("a", 40)))
 }
 
 // creditsBook is a book with the given series, authors and narrators and
@@ -1206,7 +1206,7 @@ func TestMetadata_Update_RefusesBadNames(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.change.ItemID = "li_1"
 
-			updateRefused(t, stored, tt.change, "item 1 (li_1): "+tt.want)
+			updateRefused(t, stored, tt.change, "item 1 (li_1, \"Holly\"): "+tt.want)
 		})
 	}
 }

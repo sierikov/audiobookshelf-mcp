@@ -245,9 +245,13 @@ func (e *ValueError) Error() string {
 type ItemError struct {
 	Position int
 	ItemID   string
+	Title    string // the book's title, once the book has been read
 	Reason   string
 }
 
 func (e *ItemError) Error() string {
+	if e.Title != "" {
+		return fmt.Sprintf("item %d (%s, %q): %s", e.Position, e.ItemID, e.Title, e.Reason)
+	}
 	return fmt.Sprintf("item %d (%s): %s", e.Position, e.ItemID, e.Reason)
 }
