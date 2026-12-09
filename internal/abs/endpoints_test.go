@@ -340,7 +340,7 @@ func TestOpenAudio_HeadAndWholeFile(t *testing.T) {
 func TestOpenAudio_AnErrorStatusIsAStatusError(t *testing.T) {
 	c, _ := newClient(t, nil)
 
-	resp, err := c.OpenAudio(t.Context(), http.MethodGet, "/api/items/item-1/file/404", "bytes=0-")
+	resp, err := c.OpenAudio(t.Context(), http.MethodGet, "/api/items/item-1/file/404", "bytes=0-") //nolint:bodyclose // OpenAudio closes the body of an error status
 
 	assert.Nil(t, resp)
 	assert.Equal(t, http.StatusNotFound, statusOf(err))
@@ -358,7 +358,7 @@ func TestOpenAudio_RefusesAPathOutsideTheItems(t *testing.T) {
 	c, srv := newClient(t, nil)
 
 	for _, contentURL := range []string{"", "@evil.example/x", "//evil.example/x", "/api/me", "https://evil.example/api/items/1"} {
-		resp, err := c.OpenAudio(t.Context(), http.MethodGet, contentURL, "")
+		resp, err := c.OpenAudio(t.Context(), http.MethodGet, contentURL, "") //nolint:bodyclose // refused before any request, so there is no body
 
 		assert.Nil(t, resp, contentURL)
 		require.EqualError(t, err, "the track has no audio file path under /api/items/", contentURL)

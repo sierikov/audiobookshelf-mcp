@@ -38,6 +38,8 @@ linters:
 
     # Security
     - gosec
+    - bodyclose
+    - noctx
 
     # Architecture
     - depguard

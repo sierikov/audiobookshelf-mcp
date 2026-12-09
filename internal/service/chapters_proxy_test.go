@@ -63,7 +63,15 @@ func startTestProxy(t *testing.T, serverURL, token string) *audioProxy {
 	return p
 }
 
-func proxyGet(t *testing.T, method, url, byteRange string) *http.Response {
+// proxyAnswer is what a request to the proxy got back, with its body read.
+type proxyAnswer struct {
+	StatusCode int
+	Header     http.Header
+	Body       string
+}
+
+// proxyGet sends one request to the proxy and reads the whole answer.
+func proxyGet(t *testing.T, method, url, byteRange string) proxyAnswer {
 	t.Helper()
 	req, err := http.NewRequestWithContext(t.Context(), method, url, http.NoBody)
 	require.NoError(t, err)
@@ -72,8 +80,10 @@ func proxyGet(t *testing.T, method, url, byteRange string) *http.Response {
 	}
 	resp, err := http.DefaultClient.Do(req)
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = resp.Body.Close() })
-	return resp
+	defer func() { _ = resp.Body.Close() }()
+	body, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+	return proxyAnswer{StatusCode: resp.StatusCode, Header: resp.Header, Body: string(body)}
 }
 
 func TestAudioProxy_ListensOnLoopbackAtASecretPath(t *testing.T) {
@@ -92,10 +102,8 @@ func TestAudioProxy_ForwardsRangeAndAddsTheToken(t *testing.T) {
 
 	resp := proxyGet(t, http.MethodGet, p.url(1), "bytes=2-5")
 
-	body, err := io.ReadAll(resp.Body)
-	require.NoError(t, err)
 	assert.Equal(t, http.StatusPartialContent, resp.StatusCode)
-	assert.Equal(t, "2345", string(body))
+	assert.Equal(t, "2345", resp.Body)
 	assert.Equal(t, "audio/mpeg", resp.Header.Get("Content-Type"))
 	assert.Equal(t, "4", resp.Header.Get("Content-Length"))
 	assert.Equal(t, "bytes 2-5/10", resp.Header.Get("Content-Range"))
@@ -118,9 +126,7 @@ func TestAudioProxy_HeadAndWholeFile(t *testing.T) {
 
 	assert.Equal(t, http.StatusOK, head.StatusCode)
 	assert.Equal(t, "10", head.Header.Get("Content-Length"))
-	body, err := io.ReadAll(get.Body)
-	require.NoError(t, err)
-	assert.Equal(t, "0123456789", string(body))
+	assert.Equal(t, "0123456789", get.Body)
 }
 
 func TestAudioProxy_RefusesOtherPathsAndMethods(t *testing.T) {
