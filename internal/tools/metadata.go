@@ -143,7 +143,7 @@ func getMetadataOverview(svc MetadataService) ServerTool {
 
 			o, err := svc.Overview(ctx, libraryID)
 			if err != nil {
-				return failure("failed to get metadata overview: ", err)
+				return failure(ctx, "failed to get metadata overview: ", err)
 			}
 
 			return marshalledResult(metadataOverviewOutput{
@@ -261,7 +261,7 @@ func findItems(svc MetadataService) ServerTool {
 
 			p, err := svc.Find(ctx, a.libraryID, a.filter, a.page)
 			if err != nil {
-				return failure("failed to find items: ", err)
+				return failure(ctx, "failed to find items: ", err)
 			}
 
 			return marshalledResult(metadataPageOutput{
@@ -374,7 +374,7 @@ func searchBookMetadata(svc MetadataService) ServerTool {
 
 			res, err := svc.SearchBooks(ctx, itemID, provider, strs[0], strs[1], strs[2])
 			if err != nil {
-				return failure("metadata search failed: ", err)
+				return failure(ctx, "metadata search failed: ", err)
 			}
 
 			candidates := res.Candidates

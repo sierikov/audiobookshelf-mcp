@@ -31,12 +31,12 @@ const maxErrorText = 10_000
 // returned them, and the error then ends with their previous values, so the
 // caller can undo. Books whose values don't fit under maxErrorText are named
 // by id only. A 401 or a 403 adds its hint on a last line.
-func writeFailure[P any](prefix string, err error, previous []previousOutput[P]) (*mcp.CallToolResult, error) {
+func writeFailure[P any](ctx context.Context, prefix string, err error, previous []previousOutput[P]) (*mcp.CallToolResult, error) {
 	msg := prefix + err.Error()
 	if mayHaveSaved(err) && len(previous) > 0 {
 		msg += previousValues(len(msg), previous)
 	}
-	return errResult(withHint(msg, err))
+	return errResult(withHint(ctx, msg, err))
 }
 
 // mayHaveSaved reports whether a write that failed with err saved books, or
@@ -179,7 +179,7 @@ func (w listWrite) tool(svc MetadataService) ServerTool {
 
 			res, err := w.change(svc, ctx, itemIDs, values)
 			if err != nil {
-				return writeFailure(w.errorPrefix, err, toListPrevious(res.Items))
+				return writeFailure(ctx, w.errorPrefix, err, toListPrevious(res.Items))
 			}
 
 			return marshalledResult(listChangeResultOutput{Changed: res.Changed, Items: toListChanges(res.Items, w.removes)})
@@ -460,7 +460,7 @@ func updateItems(svc MetadataService) ServerTool {
 
 			res, err := svc.Update(ctx, changes)
 			if err != nil {
-				return writeFailure("failed to update items: ", err, toUpdatePrevious(res.Items))
+				return writeFailure(ctx, "failed to update items: ", err, toUpdatePrevious(res.Items))
 			}
 
 			return marshalledResult(updateResultOutput{Changed: res.Changed, Items: toUpdateItems(res.Items)})

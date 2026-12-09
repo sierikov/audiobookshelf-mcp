@@ -41,7 +41,7 @@ func listLibraries(svc LibraryService) ServerTool {
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			libs, err := svc.List(ctx)
 			if err != nil {
-				return failure("failed to list libraries: ", err)
+				return failure(ctx, "failed to list libraries: ", err)
 			}
 
 			out := make([]librarySummary, len(libs))
@@ -95,7 +95,7 @@ func searchLibrary(svc LibraryService) ServerTool {
 
 			hits, err := svc.Search(ctx, libraryID, query, limit)
 			if err != nil {
-				return failure("search failed: ", err)
+				return failure(ctx, "search failed: ", err)
 			}
 			if len(hits) == 0 {
 				return textResult(fmt.Sprintf("No results found for %q", query))
@@ -166,7 +166,7 @@ func listLibraryItems(svc LibraryService) ServerTool {
 
 			res, err := svc.Items(ctx, libraryID, page, sort)
 			if err != nil {
-				return failure("failed to list items: ", err)
+				return failure(ctx, "failed to list items: ", err)
 			}
 
 			items := make([]libraryItemSummary, 0, len(res.Items))

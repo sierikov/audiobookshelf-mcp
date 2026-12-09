@@ -100,5 +100,5 @@ func (s *PlaybackWiringSuite) TestGetMediaProgress_NotFound() {
 
 	result := s.callTool("get_media_progress", map[string]any{"itemId": "nonexistent"})
 
-	s.True(result.IsError)
+	assertToolError(s.T(), "failed to get media progress: no progress for this book", result)
 }

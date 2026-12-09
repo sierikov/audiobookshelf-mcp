@@ -50,7 +50,7 @@ func listSeries(svc BrowseService) ServerTool {
 
 			res, err := svc.ListSeries(ctx, libraryID, page)
 			if err != nil {
-				return failure("failed to list series: ", err)
+				return failure(ctx, "failed to list series: ", err)
 			}
 
 			series := make([]seriesSummary, 0, len(res.Series))
@@ -106,7 +106,7 @@ func getSeries(svc BrowseService) ServerTool {
 
 			s, err := svc.Series(ctx, seriesID)
 			if err != nil {
-				return failure("failed to get series: ", err)
+				return failure(ctx, "failed to get series: ", err)
 			}
 
 			detail := seriesDetail{ID: s.ID, Name: s.Name, Description: s.Description, Books: make([]seriesBook, 0, len(s.Books))}
@@ -165,7 +165,7 @@ func getAuthor(svc BrowseService) ServerTool {
 
 			a, err := svc.Author(ctx, authorID)
 			if err != nil {
-				return failure("failed to get author: ", err)
+				return failure(ctx, "failed to get author: ", err)
 			}
 
 			detail := authorDetail{ID: a.ID, Name: a.Name, Description: a.Description, NumBooks: len(a.Books)}
@@ -213,7 +213,7 @@ func listCollections(svc BrowseService) ServerTool {
 
 			res, err := svc.Collections(ctx, libraryID, page)
 			if err != nil {
-				return failure("failed to list collections: ", err)
+				return failure(ctx, "failed to list collections: ", err)
 			}
 
 			collections := make([]collectionSummary, 0, len(res.Collections))

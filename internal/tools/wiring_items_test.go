@@ -3,6 +3,7 @@ package tools
 import (
 	"testing"
 
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/sierikov/audiobookshelf-mcp/internal/abs/abstest"
@@ -100,7 +101,21 @@ func (s *ItemsWiringSuite) TestGetItem_NotFound() {
 
 	result := s.callTool("get_item", map[string]any{"itemId": "nonexistent"})
 
-	s.True(result.IsError)
+	assertToolError(s.T(), `failed to get item: Audiobookshelf has no item with id "nonexistent"`+
+		"\nTake item ids from search_library, list_library_items or find_items.", result)
+}
+
+// TestGetItem_NotFoundWithTheDefaultToolsets: find_items is in the metadata
+// toolset, which is off by default, so the hint doesn't name it.
+func (s *ItemsWiringSuite) TestGetItem_NotFoundWithTheDefaultToolsets() {
+	s.StartServer()
+	cs := connectSession(s.T(), NewServer(s.svcs, Options{}))
+
+	result, err := cs.CallTool(s.T().Context(), &mcp.CallToolParams{Name: "get_item", Arguments: map[string]any{"itemId": "nonexistent"}})
+
+	s.Require().NoError(err)
+	assertToolError(s.T(), `failed to get item: Audiobookshelf has no item with id "nonexistent"`+
+		"\nTake item ids from search_library or list_library_items.", result)
 }
 
 func (s *ItemsWiringSuite) TestGetItemsInProgress() {

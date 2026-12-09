@@ -73,7 +73,7 @@ func getItem(svc ItemService) ServerTool {
 			case errors.As(err, &mediaErr):
 				return errResult(fmt.Sprintf("failed to parse %s media: %v", mediaErr.MediaType, mediaErr.Err))
 			case err != nil:
-				return failure("failed to get item: ", err)
+				return failure(ctx, "failed to get item: ", err)
 			}
 
 			return marshalledResult(itemDetail{
@@ -144,7 +144,7 @@ func getItemsInProgress(svc ItemService) ServerTool {
 
 			inProgress, err := svc.InProgress(ctx, limit)
 			if err != nil {
-				return failure("failed to get items in progress: ", err)
+				return failure(ctx, "failed to get items in progress: ", err)
 			}
 
 			items := make([]inProgressItem, 0, len(inProgress))

@@ -136,11 +136,14 @@ func NewServer(svcs Services, opts Options) *mcp.Server {
 		},
 	)
 
+	registered := make(map[string]bool)
 	for _, st := range AllTools(svcs) {
 		if enabled[st.Toolset.ID] {
 			st.Register(server)
+			registered[st.Tool.Name] = true
 		}
 	}
+	server.AddReceivingMiddleware(withTools(registered))
 	if enabled[toolsetCovers] {
 		addCoverPanel(server)
 	}
