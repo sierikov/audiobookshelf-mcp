@@ -210,6 +210,9 @@ func TestGenerateCovers_Description(t *testing.T) {
 		"The title and author are on the cover as text unless titleText is false; ask the user if unsure. " +
 			"title prints other title text on a cover, such as another translation's title.",
 		"The images are meant for the user: each book's current cover comes first, then the new ones, and the images note says which is which. " +
+			"Image models can misspell, drop or repeat words, so read every word on each new cover " +
+			"and compare it with the title and author text you announced before the call. " +
+			"Offer only the covers whose text is right, and tell the user what is wrong with the others. " +
 			"Set a new cover only after the user has seen it next to the old one and said yes. " +
 			"If the user's app doesn't show these images, don't set them; use get_cover_prompt instead. " + seenBeforeSavedText,
 		"If stopped is set, Google refused more images (a spending limit or quota): tell the user, and don't call again unless they say so.",
@@ -236,6 +239,16 @@ func TestCleanCover_Description(t *testing.T) {
 		"the rest of the cover is meant to stay as it is, and the cleaned cover is square, as audiobook covers are, "+
 		"with the background extended so that nothing is cut off or stretched.")
 	assert.NotContains(t, desc, "library's cover shape")
+	// The text on a cleaned cover is checked word by word before it is offered,
+	// and new text is spelled out line by line.
+	assert.Contains(t, desc, "nothing is cut off or stretched. "+
+		"When instructions add, move or restyle text, spell out each line and where it goes, "+
+		"such as which word sits small above a bar and which goes large under it. The result is as for generate_covers")
+	assert.Contains(t, desc, "and the images note says which is which. "+
+		"Image models can misspell, drop or repeat words, so read every word on the cleaned cover "+
+		"and compare it with the current cover and any text your instructions add. "+
+		"If a word is wrong, missing or doubled, tell the user and don't offer the cover. "+
+		"Set the cleaned cover only after")
 	// A cleaned cover is set the way a new one is: seen first, then by imageId.
 	assert.Contains(t, desc, "set_cover")
 	assert.Contains(t, desc, "imageId")
