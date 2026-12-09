@@ -42,5 +42,6 @@
     ],
     "type": "object"
   },
-  "name": "set_chapters"
+  "name": "set_chapters",
+  "title": "Set chapters"
 }

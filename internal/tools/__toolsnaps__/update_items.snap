@@ -96,5 +96,6 @@
     ],
     "type": "object"
   },
-  "name": "update_items"
+  "name": "update_items",
+  "title": "Update book details"
 }

@@ -19,5 +19,6 @@
     ],
     "type": "object"
   },
-  "name": "get_item"
+  "name": "get_item",
+  "title": "Get an item"
 }

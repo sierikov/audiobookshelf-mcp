@@ -28,6 +28,7 @@ func listSeries(svc BrowseService) ServerTool {
 		Toolset: metaBrowse,
 		Tool: mcp.Tool{
 			Name:        "list_series",
+			Title:       "List series",
 			Description: "List all series in a library",
 			Annotations: readAnnotations(),
 			InputSchema: &jsonschema.Schema{
@@ -83,6 +84,7 @@ func getSeries(svc BrowseService) ServerTool {
 		Toolset: metaBrowse,
 		Tool: mcp.Tool{
 			Name:        "get_series",
+			Title:       "Get a series",
 			Description: "Get details of a series including its books, in reading order, each with its number in the series when it has one",
 			Annotations: readAnnotations(),
 			InputSchema: &jsonschema.Schema{
@@ -141,6 +143,7 @@ func getAuthor(svc BrowseService) ServerTool {
 		Toolset: metaBrowse,
 		Tool: mcp.Tool{
 			Name:        "get_author",
+			Title:       "Get an author",
 			Description: "Get details about an author including their books, each with its series and its number in the series when it has one",
 			Annotations: readAnnotations(),
 			InputSchema: &jsonschema.Schema{
@@ -188,6 +191,7 @@ func listCollections(svc BrowseService) ServerTool {
 		Toolset: metaBrowse,
 		Tool: mcp.Tool{
 			Name:        "list_collections",
+			Title:       "List collections",
 			Description: "List collections in a library",
 			Annotations: readAnnotations(),
 			InputSchema: &jsonschema.Schema{

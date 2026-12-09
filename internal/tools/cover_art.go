@@ -176,7 +176,8 @@ func generateCovers(art CoverArtService) ServerTool {
 	return ServerTool{
 		Toolset: metaCovers,
 		Tool: mcp.Tool{
-			Name: "generate_covers",
+			Name:  "generate_covers",
+			Title: "Make new covers (paid)",
 			Description: `Make new covers for books with Google's Nano Banana image models. This costs money, billed to the user's Gemini key: about $0.16 a cover with model pro (the default) or about $0.07 with standard; at most 4 covers a call. Before every call, tell the user how many covers you will make, with which model, what that costs, and the exact title and author text each cover will show, and get their yes. Use it only after showing what exists with search_covers (other editions and fan art too, when you can search the web) and offering the user at least three options to pick from. Every cover is made square, as audiobook covers are. ` +
 				`covers lists the covers to make, each for one book in one style; give the same book more than once to try several styles. ` +
 				`For a series, propose about three styles in words, make one sample per style for one book, let the user pick, then make the rest in the picked style with referenceImageId set to the picked sample, so the series stays consistent. A series whose existing covers the user likes can use one of them as the reference with referenceItemId. ` +
@@ -271,7 +272,8 @@ func cleanCover(art CoverArtService) ServerTool {
 	return ServerTool{
 		Toolset: metaCovers,
 		Tool: mcp.Tool{
-			Name: "clean_cover",
+			Name:  "clean_cover",
+			Title: "Clean a cover (paid)",
 			Description: `Clean a book's current cover with Google's Nano Banana image models, for example to remove a watermark or a store label, keeping the rest. This costs money, billed to the user's Gemini key: about $0.16 with model pro (the default) or about $0.07 with standard; tell the user and get their yes first. Offer a cleaning as one of at least three options after showing what exists with search_covers, not as the only fix. ` +
 				`instructions says what to change, such as "remove the store label at the bottom"; the rest of the cover is meant to stay as it is, and the cleaned cover is square, as audiobook covers are, with the background extended so that nothing is cut off or stretched. When instructions add, move or restyle text, spell out each line and where it goes, such as which word sits small above a bar and which goes large under it. ` +
 				`The result is as for generate_covers: a JSON text block followed by the current cover and the cleaned one as images, meant for the user, and the images note says which is which. ` +

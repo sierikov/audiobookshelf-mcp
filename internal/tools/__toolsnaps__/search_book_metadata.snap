@@ -61,5 +61,6 @@
     ],
     "type": "object"
   },
-  "name": "search_book_metadata"
+  "name": "search_book_metadata",
+  "title": "Look up book metadata"
 }

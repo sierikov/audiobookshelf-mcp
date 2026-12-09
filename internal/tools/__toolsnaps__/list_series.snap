@@ -30,5 +30,6 @@
     ],
     "type": "object"
   },
-  "name": "list_series"
+  "name": "list_series",
+  "title": "List series"
 }

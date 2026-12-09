@@ -19,5 +19,6 @@
     ],
     "type": "object"
   },
-  "name": "get_metadata_overview"
+  "name": "get_metadata_overview",
+  "title": "Get a metadata overview"
 }

@@ -27,5 +27,6 @@
     ],
     "type": "object"
   },
-  "name": "rename_chapters"
+  "name": "rename_chapters",
+  "title": "Rename chapters"
 }

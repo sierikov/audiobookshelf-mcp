@@ -28,6 +28,31 @@ func connectSession(t *testing.T, srv *mcp.Server) *mcp.ClientSession {
 	return cs
 }
 
+func TestNewServer_HasATitle(t *testing.T) {
+	init := connect(t, NewServer(Services{}, Options{}))
+
+	assert.Equal(t, "Audiobookshelf", init.ServerInfo.Title, "the manifest's display_name")
+}
+
+// TestNewServer_EveryToolHasItsOwnTitle: clients show a tool's title in tool
+// lists and approval dialogs, so every tool has one, and no two share one.
+func TestNewServer_EveryToolHasItsOwnTitle(t *testing.T) {
+	session := connectSession(t, NewServer(mockServices(t), Options{Toolsets: []string{"all"}}))
+	res, err := session.ListTools(t.Context(), nil)
+	require.NoError(t, err)
+
+	owner := map[string]string{}
+	for _, tool := range res.Tools {
+		if !assert.NotEmpty(t, tool.Title, tool.Name) {
+			continue
+		}
+		if other, ok := owner[tool.Title]; ok {
+			assert.Failf(t, "two tools share a title", "%s and %s are both %q", other, tool.Name, tool.Title)
+		}
+		owner[tool.Title] = tool.Name
+	}
+}
+
 func TestNewServer_ReportsVersionAndInstructions(t *testing.T) {
 	init := connect(t, NewServer(Services{}, Options{Version: "1.2.3", Instructions: "say hi"}))
 

@@ -40,5 +40,6 @@
     ],
     "type": "object"
   },
-  "name": "get_cover_prompt"
+  "name": "get_cover_prompt",
+  "title": "Get a cover prompt"
 }

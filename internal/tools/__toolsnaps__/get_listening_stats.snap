@@ -11,5 +11,6 @@
     "properties": {},
     "type": "object"
   },
-  "name": "get_listening_stats"
+  "name": "get_listening_stats",
+  "title": "Get listening stats"
 }

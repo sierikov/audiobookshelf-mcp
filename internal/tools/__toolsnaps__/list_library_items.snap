@@ -34,5 +34,6 @@
     ],
     "type": "object"
   },
-  "name": "list_library_items"
+  "name": "list_library_items",
+  "title": "List library items"
 }

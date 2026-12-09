@@ -78,5 +78,6 @@
     ],
     "type": "object"
   },
-  "name": "generate_covers"
+  "name": "generate_covers",
+  "title": "Make new covers (paid)"
 }

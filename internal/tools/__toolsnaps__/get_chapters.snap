@@ -19,5 +19,6 @@
     ],
     "type": "object"
   },
-  "name": "get_chapters"
+  "name": "get_chapters",
+  "title": "Get chapters"
 }

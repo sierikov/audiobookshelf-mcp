@@ -86,6 +86,7 @@ func getChapters(svc ChapterService) ServerTool {
 		Toolset: metaChapters,
 		Tool: mcp.Tool{
 			Name:        "get_chapters",
+			Title:       "Get chapters",
 			Description: "Get an audiobook's chapters, total duration and audio files. Times are in seconds. Files are listed for context only; they are rarely chapters.",
 			Annotations: readAnnotations(),
 			InputSchema: &jsonschema.Schema{
@@ -187,6 +188,7 @@ func searchAudible(svc ChapterService) ServerTool {
 		Toolset: metaChapters,
 		Tool: mcp.Tool{
 			Name:        "search_audible",
+			Title:       "Search Audible",
 			Description: "Search Audible for editions of an audiobook, closest runtime first. Pick the unabridged edition in the right language whose runtime matches the book. If none does, retry with another spelling of the author (Audible often uses initials) or another region.",
 			Annotations: openWorldReadAnnotations(),
 			InputSchema: &jsonschema.Schema{
@@ -251,6 +253,7 @@ func getAudibleChapters(svc ChapterService) ServerTool {
 		Toolset: metaChapters,
 		Tool: mcp.Tool{
 			Name:        "get_audible_chapters",
+			Title:       "Get Audible chapters",
 			Description: "Get Audible's chapter list for an edition by ASIN and region. Times are in seconds. Compare with the book before saving: if runtimeSeconds differs from the book's duration, or the chapters sit a constant few seconds off the book's own (often brandIntroSeconds), shift every start by that offset before set_chapters.",
 			Annotations: openWorldReadAnnotations(),
 			InputSchema: &jsonschema.Schema{
@@ -384,6 +387,7 @@ func detectChapterBreaks(svc ChapterService) ServerTool {
 		Toolset: metaChapters,
 		Tool: mcp.Tool{
 			Name:        "detect_chapter_breaks",
+			Title:       "Find chapter breaks in the audio",
 			Description: detectChapterBreaksDescription,
 			Annotations: readAnnotations(),
 			InputSchema: &jsonschema.Schema{
@@ -592,6 +596,7 @@ func setChapters(svc ChapterService) ServerTool {
 		Toolset: metaChapters,
 		Tool: mcp.Tool{
 			Name:        "set_chapters",
+			Title:       "Set chapters",
 			Description: "Replace ALL chapters of an audiobook. Titles are plain text, at most 200 characters; markup (< or >), control and invisible characters are refused, except in a title equal to the one the chapter at that position already has. Show the user the complete list and get their confirmation before calling. Returns the previous chapters; to undo, call again with them; titles these checks refuse can't be restored.",
 			Annotations: destructiveWriteAnnotations(),
 			InputSchema: &jsonschema.Schema{
@@ -642,6 +647,7 @@ func renameChapters(svc ChapterService) ServerTool {
 		Toolset: metaChapters,
 		Tool: mcp.Tool{
 			Name:        "rename_chapters",
+			Title:       "Rename chapters",
 			Description: "Rename an audiobook's chapters, keeping every timestamp. Pass one title per existing chapter, in order. New titles are plain text, at most 200 characters; markup (< or >), control and invisible characters are refused, while a title left as it is passes unchanged. Show the user the new titles and get their confirmation before calling.",
 			Annotations: destructiveWriteAnnotations(),
 			InputSchema: &jsonschema.Schema{

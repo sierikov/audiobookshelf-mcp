@@ -18,5 +18,6 @@
     },
     "type": "object"
   },
-  "name": "get_items_in_progress"
+  "name": "get_items_in_progress",
+  "title": "List items in progress"
 }

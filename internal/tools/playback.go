@@ -30,6 +30,7 @@ func getListeningStats(svc PlaybackService) ServerTool {
 		Toolset: metaPlayback,
 		Tool: mcp.Tool{
 			Name:        "get_listening_stats",
+			Title:       "Get listening stats",
 			Description: "Get your overall listening statistics including total time and daily breakdown",
 			Annotations: readAnnotations(),
 			InputSchema: &jsonschema.Schema{
@@ -82,6 +83,7 @@ func getListeningSessions(svc PlaybackService) ServerTool {
 		Toolset: metaPlayback,
 		Tool: mcp.Tool{
 			Name:        "get_listening_sessions",
+			Title:       "List listening sessions",
 			Description: "Get your recent listening sessions with titles, dates, and durations",
 			Annotations: readAnnotations(),
 			InputSchema: &jsonschema.Schema{
@@ -126,6 +128,7 @@ func getMediaProgress(svc PlaybackService) ServerTool {
 		Toolset: metaPlayback,
 		Tool: mcp.Tool{
 			Name:        "get_media_progress",
+			Title:       "Get listening progress",
 			Description: "Get your reading/listening progress for a specific audiobook or podcast episode",
 			Annotations: readAnnotations(),
 			InputSchema: &jsonschema.Schema{

@@ -40,5 +40,6 @@
     ],
     "type": "object"
   },
-  "name": "clean_cover"
+  "name": "clean_cover",
+  "title": "Clean a cover (paid)"
 }

@@ -30,5 +30,6 @@
     ],
     "type": "object"
   },
-  "name": "list_collections"
+  "name": "list_collections",
+  "title": "List collections"
 }

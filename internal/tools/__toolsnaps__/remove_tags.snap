@@ -33,5 +33,6 @@
     ],
     "type": "object"
   },
-  "name": "remove_tags"
+  "name": "remove_tags",
+  "title": "Remove tags"
 }

@@ -60,5 +60,6 @@
     ],
     "type": "object"
   },
-  "name": "find_items"
+  "name": "find_items",
+  "title": "Find books by metadata"
 }

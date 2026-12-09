@@ -35,5 +35,6 @@
     ],
     "type": "object"
   },
-  "name": "get_audible_chapters"
+  "name": "get_audible_chapters",
+  "title": "Get Audible chapters"
 }

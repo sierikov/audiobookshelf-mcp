@@ -34,5 +34,6 @@
     ],
     "type": "object"
   },
-  "name": "add_tags"
+  "name": "add_tags",
+  "title": "Add tags"
 }

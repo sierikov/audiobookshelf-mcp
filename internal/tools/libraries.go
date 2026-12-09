@@ -30,6 +30,7 @@ func listLibraries(svc LibraryService) ServerTool {
 		Toolset: metaLibraries,
 		Tool: mcp.Tool{
 			Name:        "list_libraries",
+			Title:       "List libraries",
 			Description: "List all audiobook and podcast libraries",
 			Annotations: readAnnotations(),
 			InputSchema: &jsonschema.Schema{
@@ -65,6 +66,7 @@ func searchLibrary(svc LibraryService) ServerTool {
 		Toolset: metaLibraries,
 		Tool: mcp.Tool{
 			Name:        "search_library",
+			Title:       "Search a library",
 			Description: "Search a library for audiobooks or podcasts by title, author, or narrator. An author result's id goes to get_author for that author's books.",
 			Annotations: readAnnotations(),
 			InputSchema: &jsonschema.Schema{
@@ -137,6 +139,7 @@ func listLibraryItems(svc LibraryService) ServerTool {
 		Toolset: metaLibraries,
 		Tool: mcp.Tool{
 			Name:        "list_library_items",
+			Title:       "List library items",
 			Description: "List items in a library with pagination",
 			Annotations: readAnnotations(),
 			InputSchema: &jsonschema.Schema{

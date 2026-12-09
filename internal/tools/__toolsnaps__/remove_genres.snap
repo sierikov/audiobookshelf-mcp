@@ -33,5 +33,6 @@
     ],
     "type": "object"
   },
-  "name": "remove_genres"
+  "name": "remove_genres",
+  "title": "Remove genres"
 }

@@ -27,5 +27,6 @@
     ],
     "type": "object"
   },
-  "name": "set_cover"
+  "name": "set_cover",
+  "title": "Set a cover"
 }

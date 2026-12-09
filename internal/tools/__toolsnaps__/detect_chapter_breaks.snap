@@ -67,5 +67,6 @@
     ],
     "type": "object"
   },
-  "name": "detect_chapter_breaks"
+  "name": "detect_chapter_breaks",
+  "title": "Find chapter breaks in the audio"
 }

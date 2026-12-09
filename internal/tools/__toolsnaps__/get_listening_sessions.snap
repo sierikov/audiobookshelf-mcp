@@ -18,5 +18,6 @@
     },
     "type": "object"
   },
-  "name": "get_listening_sessions"
+  "name": "get_listening_sessions",
+  "title": "List listening sessions"
 }

@@ -34,5 +34,6 @@
     ],
     "type": "object"
   },
-  "name": "add_genres"
+  "name": "add_genres",
+  "title": "Add genres"
 }

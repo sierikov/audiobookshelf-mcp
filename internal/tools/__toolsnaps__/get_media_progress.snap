@@ -23,5 +23,6 @@
     ],
     "type": "object"
   },
-  "name": "get_media_progress"
+  "name": "get_media_progress",
+  "title": "Get listening progress"
 }

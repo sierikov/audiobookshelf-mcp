@@ -19,5 +19,6 @@
     ],
     "type": "object"
   },
-  "name": "get_series"
+  "name": "get_series",
+  "title": "Get a series"
 }

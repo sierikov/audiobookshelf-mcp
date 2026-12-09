@@ -30,5 +30,6 @@
     ],
     "type": "object"
   },
-  "name": "search_library"
+  "name": "search_library",
+  "title": "Search a library"
 }

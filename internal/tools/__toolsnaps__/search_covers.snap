@@ -53,5 +53,6 @@
     ],
     "type": "object"
   },
-  "name": "search_covers"
+  "name": "search_covers",
+  "title": "Find covers"
 }

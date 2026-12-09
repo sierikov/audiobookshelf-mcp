@@ -133,6 +133,7 @@ func toListPrevious(items []service.ListChange) []previousOutput[[]string] {
 // listWrite describes one of the four tools that add or remove genres or tags.
 type listWrite struct {
 	name        string
+	title       string
 	description string
 	// plural names the values parameter, as in "genres".
 	plural      string
@@ -154,6 +155,7 @@ func (w listWrite) tool(svc MetadataService) ServerTool {
 		Toolset: metaMetadata,
 		Tool: mcp.Tool{
 			Name:        w.name,
+			Title:       w.title,
 			Description: w.description,
 			Annotations: w.annotations,
 			InputSchema: &jsonschema.Schema{
@@ -188,6 +190,7 @@ func (w listWrite) tool(svc MetadataService) ServerTool {
 func addGenres(svc MetadataService) ServerTool {
 	return listWrite{
 		name:        "add_genres",
+		title:       "Add genres",
 		description: `Add genres to one or more books (up to 100). Genres are plain text, at most 64 characters each; markup (< or >), control and invisible characters are refused. Genres a book already has are skipped; a genre it has in another case is an error. Show the user the books and the genres and get their confirmation before calling. To rename a genre, call add_genres with the new name first, then remove_genres with the old one, so no book is left without it; only for a change of case (fiction → Fiction), remove first, because adding a case variant is an error. Each changed book lists the genres it gained in added; to undo, call remove_genres with exactly those genres on that book (books with the same added genres can share one call).`,
 		plural:      "genres",
 		errorPrefix: "failed to add genres: ",
@@ -200,6 +203,7 @@ func addGenres(svc MetadataService) ServerTool {
 func removeGenres(svc MetadataService) ServerTool {
 	return listWrite{
 		name:        "remove_genres",
+		title:       "Remove genres",
 		description: `Remove genres from one or more books (up to 100). Matching is exact, ignoring surrounding spaces; books without the genre are left unchanged. Show the user the books and the genres and get their confirmation before calling. For a rename, add the new name with add_genres first. Any genre can be removed, including ones add_genres would refuse. Each changed book lists the genres it lost in removed; to undo, call add_genres with exactly those genres on that book (books with the same removed genres can share one call); a genre add_genres refuses can't be added back.`,
 		plural:      "genres",
 		errorPrefix: "failed to remove genres: ",
@@ -212,6 +216,7 @@ func removeGenres(svc MetadataService) ServerTool {
 func addTags(svc MetadataService) ServerTool {
 	return listWrite{
 		name:        "add_tags",
+		title:       "Add tags",
 		description: `Add tags to one or more books (up to 100). Tags are plain text, at most 64 characters each; markup (< or >), control and invisible characters are refused. Tags a book already has are skipped; a tag it has in another case is an error. Show the user the books and the tags and get their confirmation before calling. Audiobookshelf can limit what a user sees by exact tag, case included, so changing a tag can hide books from a restricted user, such as a kids account, or show books to one; ask the user whether a tag controls access before changing it. To rename a tag, call add_tags with the new name first, then remove_tags with the old one, so no book is left without it; only for a change of case (fiction → Fiction), remove first, because adding a case variant is an error. Each changed book lists the tags it gained in added; to undo, call remove_tags with exactly those tags on that book (books with the same added tags can share one call).`,
 		plural:      "tags",
 		errorPrefix: "failed to add tags: ",
@@ -224,6 +229,7 @@ func addTags(svc MetadataService) ServerTool {
 func removeTags(svc MetadataService) ServerTool {
 	return listWrite{
 		name:        "remove_tags",
+		title:       "Remove tags",
 		description: `Remove tags from one or more books (up to 100). Matching is exact, ignoring surrounding spaces; books without the tag are left unchanged. Show the user the books and the tags and get their confirmation before calling. Audiobookshelf can limit what a user sees by exact tag, case included, so changing a tag can hide books from a restricted user, such as a kids account, or show books to one; ask the user whether a tag controls access before changing it. For a rename, add the new name with add_tags first. Any tag can be removed, including ones add_tags would refuse. Each changed book lists the tags it lost in removed; to undo, call add_tags with exactly those tags on that book (books with the same removed tags can share one call); a tag add_tags refuses can't be added back.`,
 		plural:      "tags",
 		errorPrefix: "failed to remove tags: ",
@@ -391,6 +397,7 @@ func updateItems(svc MetadataService) ServerTool {
 		Toolset: metaMetadata,
 		Tool: mcp.Tool{
 			Name:        "update_items",
+			Title:       "Update book details",
 			Description: `Set the title, language, subtitle, description, series, authors, narrators, publisher and/or publishedYear of one or more books (up to 100, at most 10 descriptions per call). Fields left out are not touched; an empty string clears a language, description, publisher or publishedYear, and a title can't be cleared. subtitle replaces the book's subtitle; an empty string removes it. series, authors and narrators replace the book's whole list, so send every entry the book should keep; an empty list removes them. Read the book's current lists with get_item and send them back with your change. series is a list of {name, sequence}, the sequence being the book's number as free text such as "1", "1.5" or "0", at most 16 characters, and may be left out; authors and narrators are lists of names. Names match regardless of case. Audiobookshelf creates a series or author that doesn't exist yet and deletes a series left with no books. Use the exact name of an existing series or author (search_library finds them); a misspelt name creates a new one. Audiobookshelf also deletes an author left with no books unless it has a photo, ASIN or description. Descriptions may use simple HTML: p, br, b, i, em, strong, del, ul, ol, li, and a with an http, https or mailto link; other markup, scripts, comments and invisible characters are removed before saving, and now shows what was stored. A description is at most 10,000 characters; a title, language, subtitle, series name, author, narrator or publisher is plain text, at most 64 characters (200 for a title or subtitle), without markup, control or invisible characters. publishedYear is four digits, such as "2012". A value equal to what the book already has passes as it is, in a list too. Show the user every change, per book from old to new, and get their confirmation before calling. For genres and tags use add_genres, remove_genres, add_tags and remove_tags. Returns each book's previous values; to undo, call again with them, except that a description comes back cleaned, a value these checks refuse can't be restored, and a series Audiobookshelf deleted comes back as a new one. Example items: [{"itemId":"li_1","language":"Russian"},{"itemId":"li_2","description":"<p>A blurb.</p>"},{"itemId":"li_3","series":[{"name":"Holly Gibney","sequence":"3"}],"authors":["Stephen King"],"narrators":["Will Patton"]},{"itemId":"li_4","title":"The Stand","publisher":"Random House Audio","publishedYear":"2012"}]`,
 			Annotations: destructiveWriteAnnotations(),
 			InputSchema: &jsonschema.Schema{

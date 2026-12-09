@@ -43,5 +43,6 @@
     ],
     "type": "object"
   },
-  "name": "search_audible"
+  "name": "search_audible",
+  "title": "Search Audible"
 }

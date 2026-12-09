@@ -11,5 +11,6 @@
     "properties": {},
     "type": "object"
   },
-  "name": "list_libraries"
+  "name": "list_libraries",
+  "title": "List libraries"
 }

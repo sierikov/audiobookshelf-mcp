@@ -47,6 +47,7 @@ func getItem(svc ItemService) ServerTool {
 		Toolset: metaItems,
 		Tool: mcp.Tool{
 			Name:        "get_item",
+			Title:       "Get an item",
 			Description: "Get detailed information about an audiobook or podcast by its item ID",
 			Annotations: readAnnotations(),
 			InputSchema: &jsonschema.Schema{
@@ -128,6 +129,7 @@ func getItemsInProgress(svc ItemService) ServerTool {
 		Toolset: metaItems,
 		Tool: mcp.Tool{
 			Name:        "get_items_in_progress",
+			Title:       "List items in progress",
 			Description: "Get audiobooks and podcasts currently being listened to",
 			Annotations: readAnnotations(),
 			InputSchema: &jsonschema.Schema{

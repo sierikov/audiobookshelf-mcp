@@ -19,5 +19,6 @@
     ],
     "type": "object"
   },
-  "name": "get_author"
+  "name": "get_author",
+  "title": "Get an author"
 }

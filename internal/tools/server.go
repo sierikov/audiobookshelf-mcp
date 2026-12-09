@@ -96,6 +96,7 @@ func NewServer(svcs Services, opts Options) *mcp.Server {
 	server := mcp.NewServer(
 		&mcp.Implementation{
 			Name:    "audiobookshelf-mcp-server",
+			Title:   "Audiobookshelf",
 			Version: opts.Version,
 		},
 		&mcp.ServerOptions{
