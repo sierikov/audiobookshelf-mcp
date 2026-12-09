@@ -1,7 +1,6 @@
 package abs
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -15,21 +14,16 @@ type FlexString string
 
 // UnmarshalJSON implements [json.Unmarshaler].
 func (f *FlexString) UnmarshalJSON(data []byte) error {
-	data = bytes.TrimSpace(data)
-	switch {
-	case bytes.Equal(data, []byte("null")):
-		*f = ""
-	case len(data) > 0 && data[0] == '"':
-		var s string
-		if err := json.Unmarshal(data, &s); err != nil {
-			return err
-		}
+	var s string
+	if json.Unmarshal(data, &s) == nil {
 		*f = FlexString(s)
-	case len(data) > 0 && (data[0] == '-' || data[0] >= '0' && data[0] <= '9'):
-		*f = FlexString(data)
-	default:
-		return fmt.Errorf("cannot decode %s as a string or number", data)
+		return nil
 	}
+	var n json.Number
+	if err := json.Unmarshal(data, &n); err != nil {
+		return err
+	}
+	*f = FlexString(n)
 	return nil
 }
 
@@ -40,15 +34,8 @@ type FlexStrings []string
 
 // UnmarshalJSON implements [json.Unmarshaler].
 func (f *FlexStrings) UnmarshalJSON(data []byte) error {
-	data = bytes.TrimSpace(data)
-	switch {
-	case bytes.Equal(data, []byte("null")):
-		*f = nil
-	case len(data) > 0 && data[0] == '"':
-		var s string
-		if err := json.Unmarshal(data, &s); err != nil {
-			return err
-		}
+	var s string
+	if json.Unmarshal(data, &s) == nil {
 		var parts FlexStrings
 		for part := range strings.SplitSeq(s, ",") {
 			if part = strings.TrimSpace(part); part != "" {
@@ -56,15 +43,13 @@ func (f *FlexStrings) UnmarshalJSON(data []byte) error {
 			}
 		}
 		*f = parts
-	case len(data) > 0 && data[0] == '[':
-		var list []string
-		if err := json.Unmarshal(data, &list); err != nil {
-			return err
-		}
-		*f = list
-	default:
-		return fmt.Errorf("cannot decode %s as a list of strings or a string", data)
+		return nil
 	}
+	var list []string
+	if err := json.Unmarshal(data, &list); err != nil {
+		return err
+	}
+	*f = list
 	return nil
 }
 
@@ -73,26 +58,19 @@ func (f *FlexStrings) UnmarshalJSON(data []byte) error {
 // A single object becomes a list of one and null becomes nil.
 type FlexSeries []SeriesRef
 
-// UnmarshalJSON implements [json.Unmarshaler].
+// UnmarshalJSON implements [json.Unmarshaler]. If data is neither shape, the
+// error has both reasons, since only one of them names the real problem.
 func (f *FlexSeries) UnmarshalJSON(data []byte) error {
-	data = bytes.TrimSpace(data)
-	switch {
-	case bytes.Equal(data, []byte("null")):
-		*f = nil
-	case len(data) > 0 && data[0] == '[':
-		var list []SeriesRef
-		if err := json.Unmarshal(data, &list); err != nil {
-			return err
-		}
+	var list []SeriesRef
+	listErr := json.Unmarshal(data, &list)
+	if listErr == nil {
 		*f = list
-	case len(data) > 0 && data[0] == '{':
-		var one SeriesRef
-		if err := json.Unmarshal(data, &one); err != nil {
-			return err
-		}
-		*f = FlexSeries{one}
-	default:
-		return fmt.Errorf("cannot decode %s as a list of series or one series", data)
+		return nil
 	}
+	var one SeriesRef
+	if err := json.Unmarshal(data, &one); err != nil {
+		return fmt.Errorf("neither a list of series (%w) nor one series (%w)", listErr, err)
+	}
+	*f = FlexSeries{one}
 	return nil
 }

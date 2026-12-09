@@ -309,8 +309,7 @@ type CollectionsPage struct {
 
 // BookMatch is a book a metadata provider such as Audible found for a search.
 // Duration is in minutes. MatchConfidence is set only when the search named
-// a library item to compare against. Providers disagree on the shape of
-// Tags and PublishedYear, hence the flexible types.
+// a library item to compare against.
 type BookMatch struct {
 	Title           string      `json:"title"`
 	Subtitle        string      `json:"subtitle"`

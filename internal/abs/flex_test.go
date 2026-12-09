@@ -95,3 +95,15 @@ func TestFlexSeries_RejectsOtherShapes(t *testing.T) {
 	var got abs.FlexSeries
 	require.Error(t, json.Unmarshal([]byte(`"Holly Gibney"`), &got))
 }
+
+func TestFlexSeries_ErrorNamesTheBadField(t *testing.T) {
+	for name, in := range map[string]string{
+		"in a list":     `[{"name":5}]`,
+		"in one series": `{"name":5}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			var got abs.FlexSeries
+			require.ErrorContains(t, json.Unmarshal([]byte(in), &got), "SeriesRef.name")
+		})
+	}
+}
