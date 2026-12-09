@@ -3,6 +3,7 @@ package tools
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -303,6 +304,62 @@ func TestSearchBookMetadata_NoRegionNoCandidates(t *testing.T) {
 		"book":{"id":"li_1","title":"Title","author":"Author"},
 		"provider":"fantlab","candidates":[]
 	}`, result)
+}
+
+func TestSearchBookMetadata_LimitsTheCandidates(t *testing.T) {
+	titles := []string{"A", "B", "C", "D", "E", "F", "G"}
+	candidates := make([]service.MetadataCandidate, 0, len(titles))
+	for _, title := range titles {
+		candidates = append(candidates, service.MetadataCandidate{Title: title})
+	}
+	svc := NewMockMetadataService(t)
+	svc.EXPECT().SearchBooks(mock.Anything, "li_1", "google", "", "", "").Return(service.MetadataSearch{
+		Book: service.Item{ID: "li_1"}, Provider: "google", Candidates: candidates,
+	}, nil)
+	tools := MetadataTools(svc)
+
+	for name, tc := range map[string]struct {
+		args   map[string]any
+		titles []string
+		more   int
+	}{
+		"5 by default":        {args: map[string]any{}, titles: titles[:5], more: 2},
+		"a smaller limit":     {args: map[string]any{"limit": 2.0}, titles: titles[:2], more: 5},
+		"more than there are": {args: map[string]any{"limit": 10.0}, titles: titles},
+	} {
+		t.Run(name, func(t *testing.T) {
+			args := map[string]any{"itemId": "li_1", "provider": "google"}
+			maps.Copy(args, tc.args)
+
+			var out struct {
+				Candidates []struct {
+					Title string `json:"title"`
+				} `json:"candidates"`
+				MoreCandidates *int `json:"moreCandidates"`
+			}
+			require.NoError(t, json.Unmarshal([]byte(resultText(call(t, tools, "search_book_metadata", args))), &out))
+
+			got := make([]string, 0, len(out.Candidates))
+			for _, c := range out.Candidates {
+				got = append(got, c.Title)
+			}
+			assert.Equal(t, tc.titles, got)
+			if tc.more == 0 {
+				assert.Nil(t, out.MoreCandidates, "left out when none are cut")
+			} else {
+				require.NotNil(t, out.MoreCandidates)
+				assert.Equal(t, tc.more, *out.MoreCandidates)
+			}
+		})
+	}
+
+	schema, ok := findTool(tools, "search_book_metadata").Tool.InputSchema.(*jsonschema.Schema)
+	require.True(t, ok)
+	limit := schema.Properties["limit"]
+	require.NotNil(t, limit)
+	assert.Equal(t, "integer", limit.Type)
+	assert.Equal(t, new(1.0), limit.Minimum)
+	assert.Equal(t, new(float64(service.MaxPageLimit)), limit.Maximum)
 }
 
 func TestSearchBookMetadata_BadArguments(t *testing.T) {
