@@ -165,8 +165,8 @@ func TestRegister_RejectsArgumentsTheSchemaDoesNotAllow(t *testing.T) {
 		{"unknown key", "find_items", map[string]any{"libraryId": "lib_1", "genres": []any{"Fantasy"}},
 			[]string{`invalid arguments for find_items: unexpected additional properties ["genres"]`}},
 		{"unknown key inside an item", "update_items",
-			map[string]any{"items": []any{map[string]any{"itemId": "li_1", "language": "Russian", "title": "Solaris"}}},
-			[]string{"invalid arguments for update_items:", `unexpected additional properties ["title"]`}},
+			map[string]any{"items": []any{map[string]any{"itemId": "li_1", "language": "Russian", "rating": "5"}}},
+			[]string{"invalid arguments for update_items:", `unexpected additional properties ["rating"]`}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

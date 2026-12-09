@@ -68,7 +68,7 @@ func NewCovers(api CoversAPI, fetch ImageFetcher, serverURL string) *Covers {
 // ending before the fetches do.
 func (s *Covers) Find(ctx context.Context, itemID, provider, title, author string) (CoverSearch, error) {
 	provider = strings.ToLower(strings.TrimSpace(provider))
-	if !slices.Contains(metadataProviders, provider) {
+	if !slices.Contains(MetadataProviders(), provider) {
 		return CoverSearch{}, unknownProvider(provider)
 	}
 	return s.search(ctx, itemID, provider, func(bookTitle, bookAuthor string) ([]string, error) {

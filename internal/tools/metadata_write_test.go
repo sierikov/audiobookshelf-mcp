@@ -261,8 +261,68 @@ func TestUpdateItems_DescriptionSaysHowToSetASubtitle(t *testing.T) {
 	st := findTool(MetadataTools(NewMockMetadataService(t)), "update_items")
 	require.NotNil(t, st)
 
-	assert.True(t, strings.HasPrefix(st.Tool.Description, "Set the language, subtitle, description, series, authors and/or narrators of one or more books"))
+	assert.True(t, strings.HasPrefix(st.Tool.Description, "Set the title, language, subtitle, description, series, authors, narrators, publisher and/or publishedYear of one or more books"))
 	assert.Contains(t, st.Tool.Description, "subtitle replaces the book's subtitle; an empty string removes it.")
+}
+
+func TestUpdateItems_TitlePublisherAndYear(t *testing.T) {
+	svc := NewMockMetadataService(t)
+	svc.EXPECT().Update(mock.Anything, []service.ItemChange{
+		{ItemID: "li_1", Title: new("Нетопырь")},
+		{ItemID: "li_2", Publisher: new("Simon & Schuster Audio"), PublishedYear: new("2023")},
+		{ItemID: "li_3", Publisher: new(""), PublishedYear: new("")},
+	}).Return(service.UpdateResult{
+		Changed: 3,
+		Items: []service.ItemUpdateResult{
+			{ItemID: "li_1", Title: "Неотопырь", Previous: service.ItemFields{Title: new("Неотопырь")}, Now: service.ItemFields{Title: new("Нетопырь")}},
+			{
+				ItemID: "li_2", Title: "Holly",
+				Previous: service.ItemFields{Publisher: new("Simon and Schuster"), PublishedYear: new("")},
+				Now:      service.ItemFields{Publisher: new("Simon & Schuster Audio"), PublishedYear: new("2023")},
+			},
+			{
+				ItemID: "li_3", Title: "The Stand",
+				Previous: service.ItemFields{Publisher: new("Junk Press"), PublishedYear: new("1900")},
+				Now:      service.ItemFields{Publisher: new(""), PublishedYear: new("")},
+			},
+		},
+	}, nil)
+
+	result := call(t, MetadataTools(svc), "update_items", map[string]any{"items": []any{
+		map[string]any{"itemId": "li_1", "title": "Нетопырь"},
+		map[string]any{"itemId": "li_2", "publisher": "Simon & Schuster Audio", "publishedYear": "2023"},
+		map[string]any{"itemId": "li_3", "publisher": "", "publishedYear": ""},
+	}})
+
+	assertJSON(t, `{
+		"changed":3,
+		"items":[
+			{"itemId":"li_1","title":"Неотопырь","previous":{"title":"Неотопырь"},"now":{"title":"Нетопырь"}},
+			{"itemId":"li_2","title":"Holly","previous":{"publisher":"Simon and Schuster","publishedYear":""},"now":{"publisher":"Simon & Schuster Audio","publishedYear":"2023"}},
+			{"itemId":"li_3","title":"The Stand","previous":{"publisher":"Junk Press","publishedYear":"1900"},"now":{"publisher":"","publishedYear":""}}
+		]
+	}`, result)
+}
+
+func TestUpdateItems_TitlePublisherAndYearSchema(t *testing.T) {
+	item := schemaOf(t, "update_items").Properties["items"].Items
+
+	for name, want := range map[string]string{
+		"title":         "The book's title, plain text, at most 200 characters; it can't be cleared",
+		"publisher":     "The book's publisher, plain text, at most 64 characters; an empty string clears it",
+		"publishedYear": `The year the book was published, four digits such as "2012"; an empty string clears it`,
+	} {
+		prop := item.Properties[name]
+		require.NotNil(t, prop, name)
+		assert.Equal(t, "string", prop.Type, name)
+		assert.Equal(t, want, prop.Description, name)
+		// A value equal to the stored one passes as it is, so the checks are in
+		// the service and the text, not the schema.
+		assert.Nil(t, prop.MaxLength, name)
+		assert.Empty(t, prop.Pattern, name)
+	}
+	assert.Equal(t, 200, service.MaxTitleLength)
+	assert.Equal(t, []string{"itemId"}, item.Required, "the three fields are optional")
 }
 
 func TestUpdateItems_BadArguments(t *testing.T) {
@@ -288,6 +348,10 @@ func TestUpdateItems_Errors(t *testing.T) {
 	}{
 		{"plain error", service.UpdateResult{}, errBoom, "failed to update items: ABS API 500: boom", ""},
 		{"plain error with empty items", service.UpdateResult{Items: []service.ItemUpdateResult{}}, errBoom, "failed to update items: ABS API 500: boom", ""},
+		{"nothing saved", service.UpdateResult{}, fmt.Errorf("%w: %w", service.ErrNotSaved, errBoom),
+			"failed to update items: the write failed, and no book was saved: ABS API 500: boom", ""},
+		{"partly saved", partial, fmt.Errorf("%w: %w", service.ErrPartlySaved, errBoom),
+			"failed to update items: the write failed after saving some of the books: ABS API 500: boom; previous values: ", previous},
 		{"write incomplete", partial, fmt.Errorf("%w: %w", service.ErrWriteIncomplete, errBoom),
 			"failed to update items: the write failed; some books may already be saved: ABS API 500: boom; previous values: ", previous},
 		{"read back", partial, fmt.Errorf("%w: %w", service.ErrReadBack, errBoom),

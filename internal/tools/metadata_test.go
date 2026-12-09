@@ -6,7 +6,6 @@ import (
 	"maps"
 	"strings"
 	"testing"
-	"unicode/utf8"
 
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/stretchr/testify/assert"
@@ -87,6 +86,16 @@ func TestMetadataTools_LeaveChapterRegionSchemaAlone(t *testing.T) {
 	schema, ok := findTool(chapters, "search_audible").Tool.InputSchema.(*jsonschema.Schema)
 	require.True(t, ok)
 	assert.Equal(t, "Audible store region (default us)", schema.Properties["region"].Description)
+}
+
+func TestTagTools_WarnThatTagsCanControlAccess(t *testing.T) {
+	tools := MetadataTools(NewMockMetadataService(t))
+
+	for _, name := range []string{"add_tags", "remove_tags"} {
+		description := findTool(tools, name).Tool.Description
+		assert.Contains(t, description, "can hide books from a restricted user", name)
+		assert.Contains(t, description, "ask the user whether a tag controls access before changing it", name)
+	}
 }
 
 func TestGetMetadataOverview(t *testing.T) {
@@ -229,7 +238,6 @@ func TestFindItems_Preview(t *testing.T) {
 	require.NoError(t, json.Unmarshal([]byte(resultText(result)), &out))
 	require.Len(t, out.Items, 3)
 
-	assert.True(t, utf8.ValidString(out.Items[0].Description))
 	assert.Equal(t, strings.Repeat("ж", 200), out.Items[0].Description)
 	assert.Equal(t, 250, out.Items[0].DescriptionLength)
 

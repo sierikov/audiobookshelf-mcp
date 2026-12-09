@@ -110,12 +110,14 @@ func TestAddValues(t *testing.T) {
 	}{
 		{"into nil", nil, []string{"A"}, []string{"A"}, []string{"A"}, ""},
 		{"skips present", []string{"A"}, []string{"A", "B"}, []string{"A", "B"}, []string{"B"}, ""},
-		{"all present", []string{"A", "B"}, []string{"B", "A"}, []string{"A", "B"}, []string{}, ""},
+		{"all present", []string{"A", "B"}, []string{"B", "A"}, []string{"A", "B"}, nil, ""},
 		{"added in request order", []string{"B"}, []string{"C", "B", "A"}, []string{"B", "C", "A"}, []string{"C", "A"}, ""},
-		{"case conflict", []string{"fiction"}, []string{"Fiction"}, []string{"fiction", "Fiction"}, []string{"Fiction"}, "fiction"},
-		{"stored with spaces is present", []string{"Fiction "}, []string{"Fiction"}, []string{"Fiction "}, []string{}, ""},
+		{"case conflict", []string{"fiction"}, []string{"Fiction"}, []string{"fiction", "Fiction"}, []string{"Fiction"},
+			`already has "fiction"; remove it before adding "Fiction"`},
+		{"stored with spaces is present", []string{"Fiction "}, []string{"Fiction"}, []string{"Fiction "}, nil, ""},
 		{"case conflict with stored spaces names the stored value", []string{"fiction "}, []string{"Fiction"},
-			[]string{"fiction ", "Fiction"}, []string{"Fiction"}, "fiction "},
+			[]string{"fiction ", "Fiction"}, []string{"Fiction"},
+			`already has "fiction "; remove it before adding "Fiction"`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -127,14 +129,6 @@ func TestAddValues(t *testing.T) {
 		})
 	}
 
-	t.Run("never nil", func(t *testing.T) {
-		got, added, _ := addValues(nil, nil)
-
-		assert.NotNil(t, got)
-		assert.Empty(t, got)
-		assert.NotNil(t, added)
-		assert.Empty(t, added)
-	})
 	t.Run("does not change the input", func(t *testing.T) {
 		backing := []string{"A", ""}
 		current := backing[:1]
@@ -155,8 +149,8 @@ func TestRemoveValues(t *testing.T) {
 	}{
 		{"drops match", []string{"A", "B"}, []string{"A"}, []string{"B"}, []string{"A"}},
 		{"to empty", []string{"A"}, []string{"A"}, []string{}, []string{"A"}},
-		{"from nil", nil, []string{"A"}, []string{}, []string{}},
-		{"exact match only", []string{"Fiction"}, []string{"fiction"}, []string{"Fiction"}, []string{}},
+		{"from nil", nil, []string{"A"}, []string{}, nil},
+		{"exact match only", []string{"Fiction"}, []string{"fiction"}, []string{"Fiction"}, nil},
 		{"removed in request order", []string{"B", "A", "C"}, []string{"A", "D", "B"}, []string{"C"}, []string{"A", "B"}},
 		{"stored with spaces matches", []string{"Fiction "}, []string{"Fiction"}, []string{}, []string{"Fiction"}},
 	}
@@ -164,9 +158,8 @@ func TestRemoveValues(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got, removed := removeValues(tt.current, tt.remove)
 
-			assert.NotNil(t, got)
+			assert.NotNil(t, got, "removing every value sends []")
 			assert.Equal(t, tt.want, got)
-			assert.NotNil(t, removed)
 			assert.Equal(t, tt.removed, removed)
 		})
 	}

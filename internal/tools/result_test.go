@@ -1,6 +1,7 @@
 package tools
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/sierikov/audiobookshelf-mcp/internal/abs"
 	"github.com/sierikov/audiobookshelf-mcp/internal/gemini"
+	"github.com/sierikov/audiobookshelf-mcp/internal/service"
 )
 
 func TestMarshalledResult_KeepsHTML(t *testing.T) {
@@ -25,11 +27,53 @@ func TestMarshalledResult_KeepsHTML(t *testing.T) {
 }
 
 func TestWriteFailure_KeepsHTML(t *testing.T) {
-	result, err := writeFailure("failed: ", errBoom, []previousOutput[string]{{ItemID: "li_1", Title: "T", Previous: "<p>x</p>"}})
+	err := fmt.Errorf("%w: %w", service.ErrPartlySaved, errBoom)
 
-	require.NoError(t, err)
+	result, callErr := writeFailure("failed: ", err, []previousOutput[string]{{ItemID: "li_1", Title: "T", Previous: "<p>x</p>"}})
+
+	require.NoError(t, callErr)
 	assert.True(t, result.IsError)
-	assert.Equal(t, `failed: ABS API 500: boom; previous values: [{"itemId":"li_1","title":"T","previous":"<p>x</p>"}]`, resultText(result))
+	assert.Equal(t, `failed: the write failed after saving some of the books: ABS API 500: boom; `+
+		`previous values: [{"itemId":"li_1","title":"T","previous":"<p>x</p>"}]`, resultText(result))
+}
+
+func TestWriteFailure_NothingSavedHasNoPreviousValues(t *testing.T) {
+	// A user without the Update permission gets a 403, and nothing is saved.
+	err := fmt.Errorf("%w: %w", service.ErrNotSaved, &abs.StatusError{StatusCode: http.StatusForbidden, Body: "Forbidden"})
+
+	result, _ := writeFailure("failed: ", err, []previousOutput[string]{{ItemID: "li_1", Title: "T", Previous: "x"}})
+
+	assertToolError(t, "failed: the write failed, and no book was saved: ABS API 403: Forbidden\n"+
+		"The Audiobookshelf user lacks a permission this needs (such as Update, Upload or Delete); an admin can grant it under Settings → Users.", result)
+}
+
+func TestWriteFailure_OtherErrorsHaveNoPreviousValues(t *testing.T) {
+	result, _ := writeFailure("failed: ", errBoom, []previousOutput[string]{{ItemID: "li_1", Title: "T", Previous: "x"}})
+
+	assertToolError(t, "failed: ABS API 500: boom", result)
+}
+
+func TestWriteFailure_KeepsTheTextShort(t *testing.T) {
+	previous := make([]previousOutput[string], 0, 100)
+	for i := range 100 {
+		previous = append(previous, previousOutput[string]{ItemID: fmt.Sprintf("li_%03d", i), Title: "T", Previous: strings.Repeat("x", 500)})
+	}
+	err := fmt.Errorf("%w: %w", service.ErrWriteIncomplete, errBoom)
+
+	result, _ := writeFailure("failed: ", err, previous)
+
+	text := resultText(result)
+	assert.LessOrEqual(t, len(text), maxErrorText)
+	head, ids, found := strings.Cut(text, " more books are left out to keep this error short: ")
+	require.True(t, found, text)
+	values := head[strings.Index(head, "[") : strings.LastIndex(head, "]")+1]
+	var shown []previousOutput[string]
+	require.NoError(t, json.Unmarshal([]byte(values), &shown))
+	left := strings.Split(ids, ", ")
+	assert.Len(t, left, 100-len(shown))
+	assert.Equal(t, previous[:len(shown)], shown, "the first books keep their values")
+	assert.Equal(t, "li_099", left[len(left)-1], "the rest are named")
+	assert.Contains(t, head, fmt.Sprintf("; the previous values of %d", len(left)))
 }
 
 func TestFailure_HintsForARefusedToken(t *testing.T) {
@@ -85,10 +129,11 @@ func TestFailure_OtherErrorsHaveNoHint(t *testing.T) {
 }
 
 func TestWriteFailure_HintComesAfterThePreviousValues(t *testing.T) {
-	err := &abs.StatusError{StatusCode: http.StatusForbidden, Body: "Forbidden"}
+	err := fmt.Errorf("%w: %w", service.ErrWriteIncomplete, &abs.StatusError{StatusCode: http.StatusForbidden, Body: "Forbidden"})
 
 	result, _ := writeFailure("failed: ", err, []previousOutput[string]{{ItemID: "li_1", Title: "T", Previous: "x"}})
 
-	assertToolError(t, `failed: ABS API 403: Forbidden; previous values: [{"itemId":"li_1","title":"T","previous":"x"}]`+"\n"+
+	assertToolError(t, `failed: the write failed; some books may already be saved: ABS API 403: Forbidden; `+
+		`previous values: [{"itemId":"li_1","title":"T","previous":"x"}]`+"\n"+
 		"The Audiobookshelf user lacks a permission this needs (such as Update, Upload or Delete); an admin can grant it under Settings → Users.", result)
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -56,7 +57,7 @@ var listWrites = []struct {
 	{"RemoveTags", (*Metadata).RemoveTags},
 }
 
-func TestAddGenres(t *testing.T) {
+func TestMetadata_AddGenres(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().ItemsByID(mock.Anything, []string{"li_1", "li_2", "li_3"}).Return([]abs.LibraryItem{
 		listBook("li_1", "Solaris", []string{"Научная фантастика"}, []string{"classic"}),
@@ -82,12 +83,12 @@ func TestAddGenres(t *testing.T) {
 			ItemID: "li_1", Title: "Solaris", Previous: []string{"Научная фантастика"},
 			Now: []string{"Научная фантастика", "Science Fiction"}, Values: []string{"Science Fiction"},
 		},
-		{ItemID: "li_2", Title: "Dune", Previous: []string{"Science Fiction"}, Now: []string{"Science Fiction"}, Values: []string{}},
-		{ItemID: "li_3", Title: "Untitled", Previous: []string{}, Now: []string{"Science Fiction"}, Values: []string{"Science Fiction"}},
+		{ItemID: "li_2", Title: "Dune", Previous: []string{"Science Fiction"}, Now: []string{"Science Fiction"}},
+		{ItemID: "li_3", Title: "Untitled", Now: []string{"Science Fiction"}, Values: []string{"Science Fiction"}},
 	}}, got)
 }
 
-func TestAddGenres_PartialOverlap(t *testing.T) {
+func TestMetadata_AddGenres_PartialOverlap(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().ItemsByID(mock.Anything, []string{"li_1", "li_2"}).Return([]abs.LibraryItem{
 		listBook("li_1", "Solaris", []string{"Thriller"}, nil),
@@ -103,11 +104,11 @@ func TestAddGenres_PartialOverlap(t *testing.T) {
 	// keeps the Thriller that li_1 had before.
 	assert.Equal(t, ListChangeResult{Changed: 1, Items: []ListChange{
 		{ItemID: "li_1", Title: "Solaris", Previous: []string{"Thriller"}, Now: []string{"Thriller", "Horror"}, Values: []string{"Horror"}},
-		{ItemID: "li_2", Title: "Dune", Previous: []string{"Horror", "Thriller"}, Now: []string{"Horror", "Thriller"}, Values: []string{}},
+		{ItemID: "li_2", Title: "Dune", Previous: []string{"Horror", "Thriller"}, Now: []string{"Horror", "Thriller"}},
 	}}, got)
 }
 
-func TestAddGenres_CaseConflict(t *testing.T) {
+func TestMetadata_AddGenres_CaseConflict(t *testing.T) {
 	tests := []struct {
 		name   string
 		ids    []string
@@ -150,12 +151,11 @@ func TestAddGenres_CaseConflict(t *testing.T) {
 			require.EqualError(t, err, tt.want)
 			_, ok := errors.AsType[*ItemError](err)
 			assert.True(t, ok, "want *ItemError, got %T", err)
-			api.AssertNotCalled(t, "UpdateItems", mock.Anything, mock.Anything)
 		})
 	}
 }
 
-func TestRemoveGenres_LastValueSendsEmptyList(t *testing.T) {
+func TestMetadata_RemoveGenres_LastValueSendsEmptyList(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().ItemsByID(mock.Anything, []string{"li_1"}).
 		Return([]abs.LibraryItem{listBook("li_1", "Songs", []string{"Vocal"}, []string{"Vocal"})}, nil)
@@ -173,7 +173,7 @@ func TestRemoveGenres_LastValueSendsEmptyList(t *testing.T) {
 	}}, got)
 }
 
-func TestRemoveGenres_PartialOverlap(t *testing.T) {
+func TestMetadata_RemoveGenres_PartialOverlap(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().ItemsByID(mock.Anything, []string{"li_1", "li_2"}).Return([]abs.LibraryItem{
 		listBook("li_1", "Solaris", []string{"Mystery"}, nil),
@@ -199,7 +199,7 @@ func TestRemoveGenres_PartialOverlap(t *testing.T) {
 	}}, got)
 }
 
-func TestRemoveGenres_NothingToRemove(t *testing.T) {
+func TestMetadata_RemoveGenres_NothingToRemove(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().ItemsByID(mock.Anything, []string{"li_1", "li_2"}).Return([]abs.LibraryItem{
 		listBook("li_1", "Solaris", []string{"Fiction"}, nil),
@@ -210,13 +210,12 @@ func TestRemoveGenres_NothingToRemove(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, ListChangeResult{Items: []ListChange{
-		{ItemID: "li_1", Title: "Solaris", Previous: []string{"Fiction"}, Now: []string{"Fiction"}, Values: []string{}},
-		{ItemID: "li_2", Title: "Untitled", Previous: []string{}, Now: []string{}, Values: []string{}},
+		{ItemID: "li_1", Title: "Solaris", Previous: []string{"Fiction"}, Now: []string{"Fiction"}},
+		{ItemID: "li_2", Title: "Untitled", Now: []string{}},
 	}}, got)
-	api.AssertNotCalled(t, "UpdateItems", mock.Anything, mock.Anything)
 }
 
-func TestAddTags(t *testing.T) {
+func TestMetadata_AddTags(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().ItemsByID(mock.Anything, []string{"li_1", "li_2"}).Return([]abs.LibraryItem{
 		listBook("li_1", "Solaris", []string{"Fiction"}, []string{"classic"}),
@@ -237,11 +236,11 @@ func TestAddTags(t *testing.T) {
 	]`, *sent)
 	assert.Equal(t, ListChangeResult{Changed: 2, Items: []ListChange{
 		{ItemID: "li_1", Title: "Solaris", Previous: []string{"classic"}, Now: []string{"classic", "favourite"}, Values: []string{"favourite"}},
-		{ItemID: "li_2", Title: "Untitled", Previous: []string{}, Now: []string{"favourite"}, Values: []string{"favourite"}},
+		{ItemID: "li_2", Title: "Untitled", Now: []string{"favourite"}, Values: []string{"favourite"}},
 	}}, got)
 }
 
-func TestRemoveTags(t *testing.T) {
+func TestMetadata_RemoveTags(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().ItemsByID(mock.Anything, []string{"li_1"}).
 		Return([]abs.LibraryItem{listBook("li_1", "Songs", []string{"Vocal"}, []string{"Vocal"})}, nil)
@@ -257,7 +256,7 @@ func TestRemoveTags(t *testing.T) {
 	}}, got)
 }
 
-func TestListWrites_CheckErrors(t *testing.T) {
+func TestMetadata_ListWrites_CheckErrors(t *testing.T) {
 	tooMany := make([]string, MaxItemsPerCall+1)
 	for i := range tooMany {
 		tooMany[i] = fmt.Sprintf("li_%d", i)
@@ -288,15 +287,13 @@ func TestListWrites_CheckErrors(t *testing.T) {
 					if tt.target != nil {
 						require.ErrorIs(t, err, tt.target)
 					}
-					api.AssertNotCalled(t, "ItemsByID", mock.Anything, mock.Anything)
-					api.AssertNotCalled(t, "UpdateItems", mock.Anything, mock.Anything)
 				})
 			}
 		})
 	}
 }
 
-func TestListWrites_UnknownAndPodcast(t *testing.T) {
+func TestMetadata_ListWrites_UnknownAndPodcast(t *testing.T) {
 	tests := []struct {
 		name   string
 		ids    []string
@@ -318,14 +315,13 @@ func TestListWrites_UnknownAndPodcast(t *testing.T) {
 
 					require.ErrorIs(t, err, tt.target)
 					require.ErrorContains(t, err, tt.text)
-					api.AssertNotCalled(t, "UpdateItems", mock.Anything, mock.Anything)
 				})
 			}
 		})
 	}
 }
 
-func TestListWrites_UndecodableBook(t *testing.T) {
+func TestMetadata_ListWrites_UndecodableBook(t *testing.T) {
 	for _, w := range listWrites {
 		t.Run(w.name, func(t *testing.T) {
 			api := NewMockMetadataAPI(t)
@@ -337,38 +333,93 @@ func TestListWrites_UndecodableBook(t *testing.T) {
 			me, ok := errors.AsType[*MediaError](err)
 			require.True(t, ok, "want *MediaError, got %v", err)
 			assert.Equal(t, "li_1", me.ItemID)
-			api.AssertNotCalled(t, "UpdateItems", mock.Anything, mock.Anything)
 		})
 	}
 }
 
-func TestListWrites_WriteFails(t *testing.T) {
-	// Whether it adds or removes "Fiction", each method changes one of the two
-	// books, so it calls UpdateItems.
+// failedListWrite sets up a write of "Fiction" to two books whose save
+// fails, and returns the id of the one book it sends: adding changes li_2,
+// removing changes li_1.
+func failedListWrite(api *MockMetadataAPI, name string) string {
+	api.EXPECT().ItemsByID(mock.Anything, []string{"li_1", "li_2"}).Return([]abs.LibraryItem{
+		listBook("li_1", "Solaris", []string{"Fiction"}, []string{"Fiction"}),
+		nullBook("li_2", "Untitled"),
+	}, nil).Once()
+	api.EXPECT().UpdateItems(mock.Anything, mock.Anything).Return(0, errAPI).Once()
+	if strings.HasPrefix(name, "Add") {
+		return "li_2"
+	}
+	return "li_1"
+}
+
+func TestMetadata_ListWrites_WriteFailsAndNothingWasSaved(t *testing.T) {
 	for _, w := range listWrites {
 		t.Run(w.name, func(t *testing.T) {
 			api := NewMockMetadataAPI(t)
-			api.EXPECT().ItemsByID(mock.Anything, []string{"li_1", "li_2"}).Return([]abs.LibraryItem{
+			sentID := failedListWrite(api, w.name)
+			// Read again, the book is as it was.
+			api.EXPECT().ItemsByID(mock.Anything, []string{sentID}).Return([]abs.LibraryItem{
 				listBook("li_1", "Solaris", []string{"Fiction"}, []string{"Fiction"}),
 				nullBook("li_2", "Untitled"),
-			}, nil)
-			api.EXPECT().UpdateItems(mock.Anything, mock.Anything).Return(0, errAPI).Once()
+			}, nil).Once()
+
+			got, err := w.call(NewMetadata(api), t.Context(), []string{"li_1", "li_2"}, []string{"Fiction"})
+
+			require.ErrorIs(t, err, ErrNotSaved)
+			require.ErrorIs(t, err, errAPI)
+			require.EqualError(t, err, "the write failed, and no book was saved: ABS API 500: boom")
+			assert.Equal(t, ListChangeResult{}, got)
+		})
+	}
+}
+
+func TestMetadata_ListWrites_WriteFailsAfterSavingABook(t *testing.T) {
+	api := NewMockMetadataAPI(t)
+	api.EXPECT().ItemsByID(mock.Anything, []string{"li_1", "li_2", "li_3"}).Return([]abs.LibraryItem{
+		listBook("li_1", "Solaris", []string{"Science Fiction"}, nil),
+		listBook("li_2", "Dune", nil, nil),
+		listBook("li_3", "Emma", []string{"Fantasy"}, nil),
+	}, nil).Once()
+	api.EXPECT().UpdateItems(mock.Anything, mock.Anything).Return(0, errAPI).Once()
+	// li_1 already has the genre, so only li_2 and li_3 are sent, and only
+	// li_2 was saved.
+	api.EXPECT().ItemsByID(mock.Anything, []string{"li_2", "li_3"}).Return([]abs.LibraryItem{
+		listBook("li_2", "Dune", []string{"Science Fiction"}, nil),
+		listBook("li_3", "Emma", []string{"Fantasy"}, nil),
+	}, nil).Once()
+
+	got, err := NewMetadata(api).AddGenres(t.Context(), []string{"li_1", "li_2", "li_3"}, []string{"Science Fiction"})
+
+	require.ErrorIs(t, err, ErrPartlySaved)
+	require.ErrorIs(t, err, errAPI)
+	require.EqualError(t, err, "the write failed after saving some of the books: ABS API 500: boom")
+	assert.Equal(t, ListChangeResult{Items: []ListChange{{ItemID: "li_2", Title: "Dune"}}}, got)
+}
+
+func TestMetadata_ListWrites_WriteAndTheCheckFail(t *testing.T) {
+	previous := map[string]ListChange{
+		"li_1": {ItemID: "li_1", Title: "Solaris", Previous: []string{"Fiction"}},
+		"li_2": {ItemID: "li_2", Title: "Untitled"},
+	}
+	for _, w := range listWrites {
+		t.Run(w.name, func(t *testing.T) {
+			api := NewMockMetadataAPI(t)
+			sentID := failedListWrite(api, w.name)
+			api.EXPECT().ItemsByID(mock.Anything, []string{sentID}).Return(nil, errors.New("connection refused")).Once()
 
 			got, err := w.call(NewMetadata(api), t.Context(), []string{"li_1", "li_2"}, []string{"Fiction"})
 
 			require.ErrorIs(t, err, ErrWriteIncomplete)
 			require.ErrorIs(t, err, errAPI)
 			require.EqualError(t, err, "the write failed; some books may already be saved: ABS API 500: boom")
-			// Now and Values are nil: what was saved is unknown.
-			assert.Equal(t, ListChangeResult{Items: []ListChange{
-				{ItemID: "li_1", Title: "Solaris", Previous: []string{"Fiction"}},
-				{ItemID: "li_2", Title: "Untitled", Previous: []string{}},
-			}}, got)
+			// What was saved is unknown, so the book sent keeps its previous
+			// values, with Now and Values nil.
+			assert.Equal(t, ListChangeResult{Items: []ListChange{previous[sentID]}}, got)
 		})
 	}
 }
 
-func TestUpdate(t *testing.T) {
+func TestMetadata_Update(t *testing.T) {
 	ids := []string{"li_1", "li_2", "li_3"}
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().ItemsByID(mock.Anything, ids).Return([]abs.LibraryItem{
@@ -419,7 +470,7 @@ func TestUpdate(t *testing.T) {
 	assert.Equal(t, " <p>Blurb</p> ", *changes[1].Description, "the caller's change is left as it was")
 }
 
-func TestUpdate_CheckErrors(t *testing.T) {
+func TestMetadata_Update_CheckErrors(t *testing.T) {
 	tooMany := make([]ItemChange, MaxItemsPerCall+1)
 	for i := range tooMany {
 		tooMany[i] = ItemChange{ItemID: fmt.Sprintf("li_%d", i), Language: new("English")}
@@ -444,7 +495,7 @@ func TestUpdate_CheckErrors(t *testing.T) {
 		{"neither field", []ItemChange{
 			{ItemID: "li_1", Language: new("English")},
 			{ItemID: " li_2 "},
-		}, nil, "item 2 (li_2): sets none of language, subtitle, description, series, authors, narrators"},
+		}, nil, "item 2 (li_2): sets none of title, language, subtitle, description, series, authors, narrators, publisher, publishedYear"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -456,13 +507,11 @@ func TestUpdate_CheckErrors(t *testing.T) {
 			if tt.target != nil {
 				require.ErrorIs(t, err, tt.target)
 			}
-			api.AssertNotCalled(t, "ItemsByID", mock.Anything, mock.Anything)
-			api.AssertNotCalled(t, "UpdateItems", mock.Anything, mock.Anything)
 		})
 	}
 }
 
-func TestUpdate_TenDescriptionsAllowed(t *testing.T) {
+func TestMetadata_Update_TenDescriptionsAllowed(t *testing.T) {
 	changes := make([]ItemChange, MaxDescriptionsPerCall)
 	for i := range changes {
 		changes[i] = ItemChange{ItemID: fmt.Sprintf("li_%d", i), Description: new("<p>Blurb</p>")}
@@ -476,7 +525,7 @@ func TestUpdate_TenDescriptionsAllowed(t *testing.T) {
 	assert.Equal(t, errAPI, err)
 }
 
-func TestUpdate_ClearWithEmptyString(t *testing.T) {
+func TestMetadata_Update_ClearWithEmptyString(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().ItemsByID(mock.Anything, []string{"li_1"}).
 		Return([]abs.LibraryItem{metaBook("li_1", "Solaris", "", "", "english", "<p>Old</p>", nil, nil)}, nil).Once()
@@ -499,7 +548,7 @@ func TestUpdate_ClearWithEmptyString(t *testing.T) {
 	}}}, got)
 }
 
-func TestUpdate_UnknownItems(t *testing.T) {
+func TestMetadata_Update_UnknownItems(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().ItemsByID(mock.Anything, []string{"li_1", "li_9"}).
 		Return([]abs.LibraryItem{listBook("li_1", "Solaris", nil, nil)}, nil)
@@ -511,26 +560,64 @@ func TestUpdate_UnknownItems(t *testing.T) {
 
 	require.ErrorIs(t, err, ErrUnknownItems)
 	require.ErrorContains(t, err, "li_9")
-	api.AssertNotCalled(t, "UpdateItems", mock.Anything, mock.Anything)
 }
 
-func TestUpdate_WriteFails(t *testing.T) {
+func TestMetadata_Update_WriteFailsAndNothingWasSaved(t *testing.T) {
+	api := NewMockMetadataAPI(t)
+	api.EXPECT().ItemsByID(mock.Anything, []string{"li_1"}).
+		Return([]abs.LibraryItem{metaBook("li_1", "Solaris", "", "", "English", "<p>Old</p>", nil, nil)}, nil).Twice()
+	api.EXPECT().UpdateItems(mock.Anything, mock.Anything).Return(0, errAPI).Once()
+
+	got, err := NewMetadata(api).Update(t.Context(), []ItemChange{{ItemID: "li_1", Description: new("<p>New</p>")}})
+
+	require.ErrorIs(t, err, ErrNotSaved)
+	require.ErrorIs(t, err, errAPI)
+	require.EqualError(t, err, "the write failed, and no book was saved: ABS API 500: boom")
+	assert.Equal(t, UpdateResult{}, got)
+}
+
+func TestMetadata_Update_WriteFailsAfterSavingABook(t *testing.T) {
+	api := NewMockMetadataAPI(t)
+	api.EXPECT().ItemsByID(mock.Anything, []string{"li_1", "li_2"}).Return([]abs.LibraryItem{
+		metaBook("li_1", "Solaris", "", "", "English", "", nil, nil),
+		metaBook("li_2", "Dune", "", "", "", "", nil, nil),
+	}, nil).Once()
+	api.EXPECT().UpdateItems(mock.Anything, mock.Anything).Return(0, errAPI).Once()
+	api.EXPECT().ItemsByID(mock.Anything, []string{"li_1", "li_2"}).Return([]abs.LibraryItem{
+		metaBook("li_1", "Solaris", "", "", "Russian", "", nil, nil),
+		metaBook("li_2", "Dune", "", "", "", "", nil, nil),
+	}, nil).Once()
+
+	got, err := NewMetadata(api).Update(t.Context(), []ItemChange{
+		{ItemID: "li_1", Language: new("Russian")},
+		{ItemID: "li_2", Language: new("English")},
+	})
+
+	require.ErrorIs(t, err, ErrPartlySaved)
+	require.ErrorIs(t, err, errAPI)
+	assert.Equal(t, UpdateResult{Items: []ItemUpdateResult{{
+		ItemID: "li_1", Title: "Solaris", Previous: ItemFields{Language: new("English")},
+	}}}, got)
+}
+
+func TestMetadata_Update_WriteAndTheCheckFail(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().ItemsByID(mock.Anything, []string{"li_1"}).
 		Return([]abs.LibraryItem{metaBook("li_1", "Solaris", "", "", "English", "<p>Old</p>", nil, nil)}, nil).Once()
 	api.EXPECT().UpdateItems(mock.Anything, mock.Anything).Return(0, errAPI).Once()
+	api.EXPECT().ItemsByID(mock.Anything, []string{"li_1"}).Return(nil, errors.New("connection refused")).Once()
 
 	got, err := NewMetadata(api).Update(t.Context(), []ItemChange{{ItemID: "li_1", Description: new("<p>New</p>")}})
 
 	require.ErrorIs(t, err, ErrWriteIncomplete)
 	require.ErrorIs(t, err, errAPI)
+	require.EqualError(t, err, "the write failed; some books may already be saved: ABS API 500: boom")
 	assert.Equal(t, UpdateResult{Items: []ItemUpdateResult{{
 		ItemID: "li_1", Title: "Solaris", Previous: ItemFields{Description: new("<p>Old</p>")},
 	}}}, got)
-	api.AssertNumberOfCalls(t, "ItemsByID", 1)
 }
 
-func TestUpdate_RereadFails(t *testing.T) {
+func TestMetadata_Update_RereadFails(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().ItemsByID(mock.Anything, []string{"li_1"}).
 		Return([]abs.LibraryItem{metaBook("li_1", "Solaris", "", "", "English", "", nil, nil)}, nil).Once()
@@ -559,7 +646,7 @@ var addWrites = []struct {
 	{"AddTags", (*Metadata).AddTags},
 }
 
-func TestAddValues_RefusesUnsafeValues(t *testing.T) {
+func TestMetadata_ListWrites_AddRefusesUnsafeValues(t *testing.T) {
 	long := strings.Repeat("я", MaxValueLength+1)
 	tests := []struct {
 		name   string
@@ -585,7 +672,7 @@ func TestAddValues_RefusesUnsafeValues(t *testing.T) {
 	}
 }
 
-func TestRemoveValues_AcceptAnyValue(t *testing.T) {
+func TestMetadata_RemoveGenres_AcceptsAnyValue(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().ItemsByID(mock.Anything, []string{"li_1"}).Return([]abs.LibraryItem{
 		listBook("li_1", "Solaris", []string{"<b>junk</b>", "Fantasy\u200b", "Fantasy"}, nil),
@@ -598,7 +685,7 @@ func TestRemoveValues_AcceptAnyValue(t *testing.T) {
 	assertSentJSON(t, `[{"id":"li_1","mediaPayload":{"metadata":{"genres":["Fantasy"]}}}]`, *sent)
 }
 
-func TestUpdate_CleansNewDescription(t *testing.T) {
+func TestMetadata_Update_CleansNewDescription(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().ItemsByID(mock.Anything, []string{"li_1"}).Return([]abs.LibraryItem{nullBook("li_1", "Solaris")}, nil).Once()
 	api.EXPECT().ItemsByID(mock.Anything, []string{"li_1"}).Return([]abs.LibraryItem{
@@ -628,13 +715,13 @@ func updateRefused(t *testing.T, stored abs.LibraryItem, change ItemChange, want
 	assert.EqualError(t, err, want)
 }
 
-func TestUpdate_RefusesUnsafeLanguage(t *testing.T) {
+func TestMetadata_Update_RefusesUnsafeLanguage(t *testing.T) {
 	updateRefused(t, metaBook("li_1", "Solaris", "", "", "English", "", nil, nil),
 		ItemChange{ItemID: "li_1", Language: new("Rus\tsian")},
 		`item 1 (li_1): language ("Rus\tsian") contains the control character U+0009`)
 }
 
-func TestUpdate_RefusesDescriptionWithNoTextLeft(t *testing.T) {
+func TestMetadata_Update_RefusesDescriptionWithNoTextLeft(t *testing.T) {
 	const want = `item 1 (li_1): description has no text left once markup outside the allowlist is removed; send "" to clear it`
 	for _, d := range []string{"<div></div>", "\u200b", "<script>x</script>", "<p><img src=x></p>", "<p>\u200e\u200d</p>", "&lrm;"} {
 		t.Run(d, func(t *testing.T) {
@@ -643,7 +730,7 @@ func TestUpdate_RefusesDescriptionWithNoTextLeft(t *testing.T) {
 	}
 }
 
-func TestUpdate_RefusesOverlongDescription(t *testing.T) {
+func TestMetadata_Update_RefusesOverlongDescription(t *testing.T) {
 	updateRefused(t, nullBook("li_1", "Solaris"),
 		ItemChange{ItemID: "li_1", Description: new(strings.Repeat("a", MaxDescriptionLength+1))},
 		`item 1 (li_1): description is 10001 characters long; at most 10000`)
@@ -654,7 +741,7 @@ func subtitleBook(id, title, subtitle string) abs.LibraryItem {
 	return libraryItem(id, abs.MediaTypeBook, abs.BookMedia{Metadata: abs.BookMetadata{Title: title, Subtitle: subtitle}})
 }
 
-func TestUpdate_SetsAndRemovesSubtitles(t *testing.T) {
+func TestMetadata_Update_SetsAndRemovesSubtitles(t *testing.T) {
 	ids := []string{"li_1", "li_2", "li_3"}
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().ItemsByID(mock.Anything, ids).Return([]abs.LibraryItem{
@@ -695,7 +782,7 @@ func TestUpdate_SetsAndRemovesSubtitles(t *testing.T) {
 	assert.Equal(t, "  A Novel \n", *changes[0].Subtitle, "the caller's change is left as it was")
 }
 
-func TestUpdate_RefusesBadSubtitles(t *testing.T) {
+func TestMetadata_Update_RefusesBadSubtitles(t *testing.T) {
 	tests := []struct {
 		name     string
 		subtitle string
@@ -716,7 +803,7 @@ func TestUpdate_RefusesBadSubtitles(t *testing.T) {
 	}
 }
 
-func TestUpdate_SubtitleAtTheLimitPasses(t *testing.T) {
+func TestMetadata_Update_SubtitleAtTheLimitPasses(t *testing.T) {
 	// The limit counts characters, not bytes: 200 Cyrillic letters are 400 bytes.
 	subtitle := strings.Repeat("я", MaxSubtitleLength)
 
@@ -725,7 +812,7 @@ func TestUpdate_SubtitleAtTheLimitPasses(t *testing.T) {
 	assert.Equal(t, &abs.MetadataPayload{Subtitle: new(subtitle)}, sent[0].MediaPayload.Metadata)
 }
 
-func TestUpdate_AStoredSubtitleSentBackPassesAtAnyLength(t *testing.T) {
+func TestMetadata_Update_AStoredSubtitleSentBackPassesAtAnyLength(t *testing.T) {
 	stored := " [" + strings.Repeat("я", MaxSubtitleLength+50) + "<b>] "
 
 	sent := updateAccepted(t, subtitleBook("li_1", "Solaris", stored), ItemChange{ItemID: "li_1", Subtitle: new(strings.TrimSpace(stored))})
@@ -734,7 +821,148 @@ func TestUpdate_AStoredSubtitleSentBackPassesAtAnyLength(t *testing.T) {
 		"old junk never blocks an edit, as for the other fields")
 }
 
-func TestUpdate_UnchangedValuesPass(t *testing.T) {
+// detailsBook is a book with a title, publisher and year and nothing else set.
+func detailsBook(id, title, publisher, year string) abs.LibraryItem {
+	return libraryItem(id, abs.MediaTypeBook, abs.BookMedia{Metadata: abs.BookMetadata{Title: title, Publisher: publisher, PublishedYear: year}})
+}
+
+func TestMetadata_Update_SetsTitlePublisherAndYear(t *testing.T) {
+	ids := []string{"li_1", "li_2", "li_3"}
+	api := NewMockMetadataAPI(t)
+	api.EXPECT().ItemsByID(mock.Anything, ids).Return([]abs.LibraryItem{
+		detailsBook("li_1", "Неотопырь", "", ""),
+		detailsBook("li_2", "Holly", "Simon and Schuster", ""),
+		detailsBook("li_3", "The Stand", "Junk Press", "1900"),
+	}, nil).Once()
+	api.EXPECT().ItemsByID(mock.Anything, ids).Return([]abs.LibraryItem{
+		detailsBook("li_1", "Нетопырь", "", ""),
+		detailsBook("li_2", "Holly", "Simon & Schuster Audio", "2023"),
+		detailsBook("li_3", "The Stand", "", ""),
+	}, nil).Once()
+	sent := recordUpdates(api, 3)
+	changes := []ItemChange{
+		{ItemID: "li_1", Title: new(" Нетопырь \n")},
+		{ItemID: "li_2", Publisher: new("Simon & Schuster Audio"), PublishedYear: new(" 2023 ")},
+		{ItemID: "li_3", Publisher: new(""), PublishedYear: new("")},
+	}
+
+	got, err := NewMetadata(api).Update(t.Context(), changes)
+
+	require.NoError(t, err)
+	assertSentJSON(t, `[
+		{"id":"li_1","mediaPayload":{"metadata":{"title":"Нетопырь"}}},
+		{"id":"li_2","mediaPayload":{"metadata":{"publisher":"Simon & Schuster Audio","publishedYear":"2023"}}},
+		{"id":"li_3","mediaPayload":{"metadata":{"publisher":"","publishedYear":""}}}
+	]`, *sent)
+	assert.Equal(t, UpdateResult{Changed: 3, Items: []ItemUpdateResult{
+		{ItemID: "li_1", Title: "Неотопырь", Previous: ItemFields{Title: new("Неотопырь")}, Now: ItemFields{Title: new("Нетопырь")}},
+		{
+			ItemID: "li_2", Title: "Holly",
+			Previous: ItemFields{Publisher: new("Simon and Schuster"), PublishedYear: new("")},
+			Now:      ItemFields{Publisher: new("Simon & Schuster Audio"), PublishedYear: new("2023")},
+		},
+		{
+			ItemID: "li_3", Title: "The Stand",
+			Previous: ItemFields{Publisher: new("Junk Press"), PublishedYear: new("1900")},
+			Now:      ItemFields{Publisher: new(""), PublishedYear: new("")},
+		},
+	}}, got, "the three fields are reported as the others are, and only when they were part of the change")
+	assert.Equal(t, " Нетопырь \n", *changes[0].Title, "the caller's change is left as it was")
+}
+
+func TestMetadata_Update_RefusesAnEmptyTitle(t *testing.T) {
+	for _, title := range []string{"", " \n"} {
+		t.Run(strconv.Quote(title), func(t *testing.T) {
+			updateRefused(t, detailsBook("li_1", "Нетопырь", "", ""), ItemChange{ItemID: "li_1", Title: new(title)},
+				`item 1 (li_1): title is empty; a book must keep a title`)
+		})
+	}
+}
+
+func TestMetadata_Update_RefusesBadTitles(t *testing.T) {
+	tests := []struct {
+		name  string
+		title string
+		want  string
+	}{
+		{"201 characters", strings.Repeat("я", MaxTitleLength+1),
+			fmt.Sprintf(`item 1 (li_1): title (%q…) is 201 characters long; at most 200`, strings.Repeat("я", 40))},
+		{"markup", "<b>Нетопырь</b>", `item 1 (li_1): title ("<b>Нетопырь</b>") contains "<"; use plain text without markup`},
+		{"an invisible character", "Нето\u200bпырь", `item 1 (li_1): title ("Нето\u200bпырь") contains the invisible character U+200B`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			updateRefused(t, detailsBook("li_1", "Неотопырь", "", ""), ItemChange{ItemID: "li_1", Title: new(tt.title)}, tt.want)
+		})
+	}
+}
+
+func TestMetadata_Update_RefusesBadPublishers(t *testing.T) {
+	tests := []struct {
+		name      string
+		publisher string
+		want      string
+	}{
+		{"65 characters", strings.Repeat("a", MaxValueLength+1),
+			fmt.Sprintf(`item 1 (li_1): publisher (%q…) is 65 characters long; at most 64`, strings.Repeat("a", 40))},
+		{"markup", "<i>Audible</i>", `item 1 (li_1): publisher ("<i>Audible</i>") contains "<"; use plain text without markup`},
+		{"a control character", "Random\tHouse", `item 1 (li_1): publisher ("Random\tHouse") contains the control character U+0009`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			updateRefused(t, detailsBook("li_1", "The Stand", "", ""), ItemChange{ItemID: "li_1", Publisher: new(tt.publisher)}, tt.want)
+		})
+	}
+}
+
+func TestMetadata_Update_RefusesYearsThatAreNotFourDigits(t *testing.T) {
+	for _, year := range []string{"12", "20123", "2012-05", "MMXII", "２０１２", "+201"} {
+		t.Run(year, func(t *testing.T) {
+			updateRefused(t, detailsBook("li_1", "The Stand", "", ""), ItemChange{ItemID: "li_1", PublishedYear: new(year)},
+				fmt.Sprintf(`item 1 (li_1): publishedYear (%q) is not a four-digit year such as "2012"`, year))
+		})
+	}
+}
+
+func TestMetadata_Update_AStoredPublisherAndYearSentBackPass(t *testing.T) {
+	sent := updateAccepted(t, detailsBook("li_1", "The Stand", " <b>Junk</b> ", "2012-05"),
+		ItemChange{ItemID: "li_1", Publisher: new("<b>Junk</b>"), PublishedYear: new("2012-05")})
+
+	assert.Equal(t, &abs.MetadataPayload{Publisher: new("<b>Junk</b>"), PublishedYear: new("2012-05")}, sent[0].MediaPayload.Metadata,
+		"old junk never blocks an edit, as for the other fields")
+}
+
+func TestMetadata_Update_WriteFailsAfterSavingOneOfTheDetails(t *testing.T) {
+	before := detailsBook("li_1", "Неотопырь", "Old Press", "1999")
+	tests := []struct {
+		name  string
+		after abs.LibraryItem
+	}{
+		{"title", detailsBook("li_1", "Нетопырь", "Old Press", "1999")},
+		{"publisher", detailsBook("li_1", "Неотопырь", "New Press", "1999")},
+		{"publishedYear", detailsBook("li_1", "Неотопырь", "Old Press", "2000")},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			api := NewMockMetadataAPI(t)
+			api.EXPECT().ItemsByID(mock.Anything, []string{"li_1"}).Return([]abs.LibraryItem{before}, nil).Once()
+			api.EXPECT().UpdateItems(mock.Anything, mock.Anything).Return(0, errAPI).Once()
+			api.EXPECT().ItemsByID(mock.Anything, []string{"li_1"}).Return([]abs.LibraryItem{tt.after}, nil).Once()
+
+			got, err := NewMetadata(api).Update(t.Context(), []ItemChange{
+				{ItemID: "li_1", Title: new("Нетопырь"), Publisher: new("New Press"), PublishedYear: new("2000")},
+			})
+
+			require.ErrorIs(t, err, ErrPartlySaved, "a book whose %s changed was saved", tt.name)
+			assert.Equal(t, UpdateResult{Items: []ItemUpdateResult{{
+				ItemID: "li_1", Title: "Неотопырь",
+				Previous: ItemFields{Title: new("Неотопырь"), Publisher: new("Old Press"), PublishedYear: new("1999")},
+			}}}, got)
+		})
+	}
+}
+
+func TestMetadata_Update_UnchangedValuesPass(t *testing.T) {
 	description := "<div>" + strings.Repeat("a", MaxDescriptionLength+1) + "</div>"
 	stored := metaBook("li_1", "Solaris", "", "", " Rus\tsian ", description, nil, nil)
 	api := NewMockMetadataAPI(t)
@@ -750,7 +978,7 @@ func TestUpdate_UnchangedValuesPass(t *testing.T) {
 	assert.Equal(t, &abs.MetadataPayload{Language: new("Rus\tsian"), Description: new(description)}, (*sent)[0].MediaPayload.Metadata)
 }
 
-func TestUpdate_ErrorQuotesOnlyTheStartOfALongValue(t *testing.T) {
+func TestMetadata_Update_ErrorQuotesOnlyTheStartOfALongValue(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().ItemsByID(mock.Anything, []string{"li_1"}).Return([]abs.LibraryItem{nullBook("li_1", "Solaris")}, nil).Once()
 
@@ -782,7 +1010,7 @@ func updateAccepted(t *testing.T, stored abs.LibraryItem, change ItemChange) []a
 	return *sent
 }
 
-func TestUpdate_SetsSeriesAuthorsNarrators(t *testing.T) {
+func TestMetadata_Update_SetsSeriesAuthorsNarrators(t *testing.T) {
 	holly := []abs.SeriesRef{{ID: "s1", Name: "Holly Gibney", Sequence: "3"}}
 	king := []abs.AuthorRef{{ID: "a1", Name: "Stephen King"}}
 	api := NewMockMetadataAPI(t)
@@ -827,7 +1055,7 @@ func TestUpdate_SetsSeriesAuthorsNarrators(t *testing.T) {
 	}}}, got)
 }
 
-func TestUpdate_TrimsListValues(t *testing.T) {
+func TestMetadata_Update_TrimsListValues(t *testing.T) {
 	change := ItemChange{
 		ItemID:    "li_1",
 		Series:    new([]SeriesEntry{{Name: " Holly Gibney ", Sequence: " 3 "}, {Name: "Bill Hodges"}}),
@@ -846,7 +1074,7 @@ func TestUpdate_TrimsListValues(t *testing.T) {
 	assert.Equal(t, " Stephen King ", (*change.Authors)[0], "the caller's change is left as it was")
 }
 
-func TestUpdate_UnchangedListPassesUnchecked(t *testing.T) {
+func TestMetadata_Update_UnchangedListPassesUnchecked(t *testing.T) {
 	// The stored author ends in a right-to-left override, which a new value
 	// would be refused for.
 	const hidden = "Stephen King\u202e"
@@ -864,7 +1092,7 @@ func TestUpdate_UnchangedListPassesUnchecked(t *testing.T) {
 	})
 }
 
-func TestUpdate_UnchangedSeriesPassUnchecked(t *testing.T) {
+func TestMetadata_Update_UnchangedSeriesPassUnchecked(t *testing.T) {
 	// A stored series that new text would be refused for, a sequence cut
 	// loose from the others, and a name stored with spaces around it.
 	long := strings.Repeat("1", MaxSequenceLength+1)
@@ -900,7 +1128,7 @@ func TestUpdate_UnchangedSeriesPassUnchecked(t *testing.T) {
 	})
 }
 
-func TestUpdate_RefusesBadNames(t *testing.T) {
+func TestMetadata_Update_RefusesBadNames(t *testing.T) {
 	stored := creditsBook("li_1", "Holly", []abs.SeriesRef{{ID: "s1", Name: "Holly Gibney", Sequence: "3"}},
 		[]abs.AuthorRef{{ID: "a1", Name: "Stephen King"}}, []string{"Will Patton"})
 	tests := []struct {
@@ -983,7 +1211,7 @@ func TestUpdate_RefusesBadNames(t *testing.T) {
 	}
 }
 
-func TestUpdate_ListRefusalNamesTheBook(t *testing.T) {
+func TestMetadata_Update_ListRefusalNamesTheBook(t *testing.T) {
 	api := NewMockMetadataAPI(t) // an UpdateItems call fails the test
 	api.EXPECT().ItemsByID(mock.Anything, []string{"li_1", "li_2"}).Return([]abs.LibraryItem{
 		nullBook("li_1", "Holly"), nullBook("li_2", "Mr. Mercedes"),
@@ -1001,7 +1229,7 @@ func TestUpdate_ListRefusalNamesTheBook(t *testing.T) {
 	assert.Equal(t, `author ("<i>x</i>") contains "<"; use plain text without markup`, itemErr.Reason)
 }
 
-func TestUpdate_EmptySeriesClears(t *testing.T) {
+func TestMetadata_Update_EmptySeriesClears(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().ItemsByID(mock.Anything, []string{"li_1"}).Return([]abs.LibraryItem{creditsBook("li_1", "Holly", []abs.SeriesRef{
 		{ID: "s1", Name: "Holly Gibney", Sequence: "3"}, {ID: "s2", Name: "Mr. Mercedes"},
@@ -1021,7 +1249,7 @@ func TestUpdate_EmptySeriesClears(t *testing.T) {
 	}}}, got)
 }
 
-func TestUpdate_ListLeftOutIsNotSent(t *testing.T) {
+func TestMetadata_Update_ListLeftOutIsNotSent(t *testing.T) {
 	stored := creditsBook("li_1", "Holly", nil, []abs.AuthorRef{{Name: "Stephen King"}}, nil)
 
 	sent := updateAccepted(t, stored, ItemChange{ItemID: "li_1", Narrators: new([]string{"Will Patton"})})
@@ -1036,7 +1264,7 @@ func TestCheckChanges_NothingSet(t *testing.T) {
 	require.ErrorAs(t, err, &itemErr)
 	assert.Equal(t, 2, itemErr.Position)
 	assert.Equal(t, "li_2", itemErr.ItemID)
-	assert.Equal(t, "sets none of language, subtitle, description, series, authors, narrators", itemErr.Reason)
+	assert.Equal(t, "sets none of title, language, subtitle, description, series, authors, narrators, publisher, publishedYear", itemErr.Reason)
 }
 
 func TestCheckChanges_ASubtitleCounts(t *testing.T) {

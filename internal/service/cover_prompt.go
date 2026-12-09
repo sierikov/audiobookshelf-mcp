@@ -12,8 +12,9 @@ const (
 	// MaxPremiseLength is the most characters the premise of a new cover may
 	// have.
 	MaxPremiseLength = 500
-	// MaxTitleLength is the most characters the title text of a new cover may
-	// have, when it is not the book's title.
+	// MaxTitleLength is the most characters a title may have: the title text
+	// of a new cover, when it is not the book's title, and a book's new title
+	// in [Metadata.Update].
 	MaxTitleLength = 200
 	// MaxEditLength is the most characters the instructions for cleaning a
 	// cover may have.

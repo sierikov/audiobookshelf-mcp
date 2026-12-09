@@ -102,20 +102,16 @@ type MetadataSearch struct {
 	Candidates []MetadataCandidate
 }
 
-// metadataProviders are the providers Audiobookshelf can search for book
-// metadata, in the order they are offered to callers.
-var metadataProviders = []string{"fantlab", "google", "audible", "openlibrary", "itunes"}
-
-// MetadataProviders returns the metadata providers a book can be searched on.
+// MetadataProviders returns the providers Audiobookshelf can search for book
+// metadata and covers, in the order they are offered to callers.
 func MetadataProviders() []string {
-	return append([]string(nil), metadataProviders...)
+	return []string{"fantlab", "google", "audible", "openlibrary", "itunes"}
 }
 
 // ListChange is the outcome for one book of adding or removing list values:
 // the list before and after, and Values, the values this call added to or
-// removed from the book, in the order they were asked for. Values is empty,
-// never nil, for a book that did not change; like Now, it is nil only when
-// the save failed.
+// removed from the book, in the order they were asked for. Values is empty
+// for a book that did not change.
 type ListChange struct {
 	ItemID   string
 	Title    string
@@ -138,32 +134,41 @@ type SeriesEntry struct {
 }
 
 // ItemChange is a requested change to one book. A nil field is left alone;
-// a pointer to an empty list removes every series, author or narrator the
-// book has, and any other list replaces what the book has.
+// an empty string clears a language, subtitle, description, publisher or
+// published year, and is refused for a title; a pointer to an empty list
+// removes every series, author or narrator the book has, and any other list
+// replaces what the book has.
 type ItemChange struct {
-	ItemID      string
-	Language    *string
-	Subtitle    *string
-	Description *string
-	Series      *[]SeriesEntry
-	Authors     *[]string
-	Narrators   *[]string
+	ItemID        string
+	Title         *string
+	Language      *string
+	Subtitle      *string
+	Description   *string
+	Series        *[]SeriesEntry
+	Authors       *[]string
+	Narrators     *[]string
+	Publisher     *string
+	PublishedYear *string
 }
 
-// ItemFields is a book's language, subtitle, description, series, authors and
-// narrators. A nil field was not part of the change; a list that was is
-// never nil, and an empty one is a book with none.
+// ItemFields is the book's fields that an [ItemChange] can set. A nil field
+// was not part of the change; a list that was is never nil, and an empty one
+// is a book with none.
 type ItemFields struct {
-	Language    *string
-	Subtitle    *string
-	Description *string
-	Series      *[]SeriesEntry
-	Authors     *[]string
-	Narrators   *[]string
+	Title         *string
+	Language      *string
+	Subtitle      *string
+	Description   *string
+	Series        *[]SeriesEntry
+	Authors       *[]string
+	Narrators     *[]string
+	Publisher     *string
+	PublishedYear *string
 }
 
 // ItemUpdateResult is the outcome for one book of an update: the fields
-// before and after, for the fields that were asked about.
+// before and after, for the fields that were asked about. Previous is as
+// stored: a null reads as "" or an empty list, and a description is its HTML.
 type ItemUpdateResult struct {
 	ItemID   string
 	Title    string
@@ -187,7 +192,7 @@ const (
 	// MaxPageLimit is the most books one page of results may hold.
 	MaxPageLimit = 100
 	// MaxValueLength is the most characters a genre, tag, language, series,
-	// author or narrator written by the metadata tools may have.
+	// author, narrator or publisher written by the metadata tools may have.
 	MaxValueLength = 64
 	// MaxSubtitleLength is the most characters a new subtitle may have.
 	MaxSubtitleLength = 200
@@ -210,7 +215,15 @@ var (
 	ErrTooManyDescriptions = errors.New("too many descriptions")
 	ErrNoValues            = errors.New("no values given")
 	ErrBadPage             = errors.New("bad page")
-	ErrWriteIncomplete     = errors.New("the write failed; some books may already be saved")
+	// ErrNotSaved is a write that failed, after which a second read found
+	// every book it sent as it was.
+	ErrNotSaved = errors.New("the write failed, and no book was saved")
+	// ErrPartlySaved is a write that failed, after which a second read found
+	// some of the books it sent changed.
+	ErrPartlySaved = errors.New("the write failed after saving some of the books")
+	// ErrWriteIncomplete is a write that failed, after which the second read
+	// failed too, so what was saved is unknown.
+	ErrWriteIncomplete = errors.New("the write failed; some books may already be saved")
 	// ErrReadBack is a write that went through, followed by a failed read of
 	// the books for their new values; the previous values are still known.
 	ErrReadBack = errors.New("the books were saved, but reading them back failed")

@@ -79,19 +79,18 @@ func hasValue(list []string, v string) bool {
 
 // addValues returns current with each of add appended unless it is already
 // there, as [hasValue] matches, and the values it appended, in the order of
-// add. It also returns the existing value, as stored, that differs only in
-// case from one being added once its surrounding spaces are removed, or ""
-// if there is none. Neither list is ever nil.
+// add. If a stored value differs only in case from one being added, once its
+// surrounding spaces are removed, conflict says so for the first such value;
+// otherwise it is "".
 func addValues(current, add []string) (list, added []string, conflict string) {
-	list = append([]string{}, current...)
-	added = []string{}
+	list = slices.Clone(current)
 	for _, v := range add {
 		if hasValue(list, v) {
 			continue
 		}
 		if conflict == "" {
 			if i := slices.IndexFunc(list, func(e string) bool { return strings.EqualFold(strings.TrimSpace(e), v) }); i >= 0 {
-				conflict = list[i]
+				conflict = fmt.Sprintf("already has %q; remove it before adding %q", list[i], v)
 			}
 		}
 		list = append(list, v)
@@ -102,7 +101,7 @@ func addValues(current, add []string) (list, added []string, conflict string) {
 
 // removeValues returns current without the values in remove, as [hasValue]
 // matches them, and the values of remove it dropped, in the order of
-// remove. Neither list is ever nil.
+// remove. The list is never nil, so removing every value sends [].
 func removeValues(current, remove []string) (list, removed []string) {
 	list = make([]string, 0, len(current))
 	for _, v := range current {
@@ -110,7 +109,6 @@ func removeValues(current, remove []string) (list, removed []string) {
 			list = append(list, v)
 		}
 	}
-	removed = []string{}
 	for _, v := range remove {
 		if hasValue(current, v) {
 			removed = append(removed, v)

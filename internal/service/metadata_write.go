@@ -47,16 +47,12 @@ const (
 	tagsList                    // the tags, at the top level of its media
 )
 
-// of returns the book's list. A list stored as null is empty, never nil.
+// of returns the book's list as stored.
 func (f listField) of(b *abs.BookMedia) []string {
-	list := b.Metadata.Genres
 	if f == tagsList {
-		list = b.Tags
+		return b.Tags
 	}
-	if list == nil {
-		return []string{}
-	}
-	return list
+	return b.Metadata.Genres
 }
 
 // payload is an update that sends list as this field and nothing else.
@@ -75,10 +71,8 @@ const (
 	removeFromList
 )
 
-// apply returns current after the op and the values the op added or
-// removed, in the order of values; neither is ever nil. On add it also
-// returns the value current has, as stored, in another case of a value being
-// added, or "". Stored values match without their surrounding spaces.
+// apply runs [addValues] or [removeValues] on current; a remove has no
+// conflict.
 func (op listOp) apply(current, values []string) (list, changed []string, conflict string) {
 	if op == removeFromList {
 		list, changed = removeValues(current, values)
@@ -87,23 +81,12 @@ func (op listOp) apply(current, values []string) (list, changed []string, confli
 	return addValues(current, values)
 }
 
-// changeLists adds values to, or removes them from, one list on each book.
-//
-// Before any call it checks the ids (1 to [MaxItemsPerCall], each non-empty
-// and unique after trimming) and the values (at least one, each non-empty,
-// no two equal ignoring case, and on add plain text as [checkPlain] says),
-// and uses them trimmed. One call
-// then reads every book: an unknown id is an [ErrUnknownItems] error and an
-// item that is not a book an [ErrBooksOnly] one. Each book's new list is
-// worked out in the order given; on add, a value the book has in another
-// case is an [*ItemError], and nothing is sent.
-//
-// Only the books whose list changed are saved, in one call carrying just
-// that list; if none changed, nothing is sent. Changed counts those books,
-// and Items has every book in the order given, each with the values it
-// gained or lost in Values, so the opposite call with those values undoes
-// it. If the save fails, Now and Values are nil throughout, Previous is
-// kept, and the error wraps [ErrWriteIncomplete] and the API error.
+// changeLists adds values to, or removes them from, one list on each book,
+// and saves only the books whose list changed. It checks the ids and values
+// first ([checkItemIDs], [checkValues], and on add [checkPlainValues]). An
+// unknown id ([ErrUnknownItems]), an item that is not a book ([ErrBooksOnly])
+// or, on add, a value a book has in another case (an [*ItemError]) stops it
+// before any save; a failed save returns what [Metadata.listFailure] says.
 func (s *Metadata) changeLists(ctx context.Context, itemIDs, values []string, field listField, op listOp) (ListChangeResult, error) {
 	ids, err := checkItemIDs(itemIDs)
 	if err != nil {
@@ -125,63 +108,67 @@ func (s *Metadata) changeLists(ctx context.Context, itemIDs, values []string, fi
 	}
 	res := ListChangeResult{Items: make([]ListChange, len(ids))}
 	updates := make([]abs.ItemUpdate, 0, len(ids))
+	var sent []ListChange
 	for i, b := range books {
 		previous := field.of(b)
 		now, changed, conflict := op.apply(previous, values)
 		if conflict != "" {
-			return ListChangeResult{}, &ItemError{Position: i + 1, ItemID: ids[i], Reason: caseConflict(conflict, values)}
+			return ListChangeResult{}, &ItemError{Position: i + 1, ItemID: ids[i], Reason: conflict}
 		}
 		res.Items[i] = ListChange{ItemID: ids[i], Title: b.Metadata.Title, Previous: previous, Now: now, Values: changed}
 		if !slices.Equal(previous, now) {
 			updates = append(updates, abs.ItemUpdate{ID: ids[i], MediaPayload: field.payload(now)})
+			sent = append(sent, ListChange{ItemID: ids[i], Title: b.Metadata.Title, Previous: previous})
 		}
 	}
 	if len(updates) == 0 {
 		return res, nil
 	}
 	if _, err := s.api.UpdateItems(ctx, updates); err != nil {
-		for i := range res.Items {
-			res.Items[i].Now, res.Items[i].Values = nil, nil
-		}
-		return res, fmt.Errorf("%w: %w", ErrWriteIncomplete, err)
+		return s.listFailure(ctx, sent, field, err)
 	}
 	res.Changed = len(updates)
 	return res, nil
 }
 
-// caseConflict says that a book has existing, as stored, which differs only
-// in case from one of the values being added. addValues found existing by
-// matching its trimmed form to one of adding ignoring case, so the search
-// below always finds it.
-func caseConflict(existing string, adding []string) string {
-	i := slices.IndexFunc(adding, func(v string) bool { return strings.EqualFold(v, strings.TrimSpace(existing)) })
-	return fmt.Sprintf("already has %q; remove it before adding %q", existing, adding[i])
+// listFailure is the result of a list write whose save of the books in sent
+// failed with saveErr. It reads those books again. If none changed, the error
+// wraps [ErrNotSaved] and Items is empty; if some did, it wraps
+// [ErrPartlySaved] and Items has just those. If that read fails, what was
+// saved is unknown: the error wraps [ErrWriteIncomplete] and Items has every
+// book sent. Items keep only their Previous values, and the error also wraps
+// saveErr.
+func (s *Metadata) listFailure(ctx context.Context, sent []ListChange, field listField, saveErr error) (ListChangeResult, error) {
+	ids := make([]string, len(sent))
+	for i, it := range sent {
+		ids[i] = it.ItemID
+	}
+	after, err := s.readBooks(ctx, ids)
+	if err != nil {
+		return ListChangeResult{Items: sent}, fmt.Errorf("%w: %w", ErrWriteIncomplete, saveErr)
+	}
+	var saved []ListChange
+	for i, it := range sent {
+		if !slices.Equal(field.of(after[i]), it.Previous) {
+			saved = append(saved, it)
+		}
+	}
+	return ListChangeResult{Items: saved}, failedSave(len(saved), saveErr)
 }
 
-// Update sets the language, subtitle, description, series, authors and/or
-// narrators of books.
-//
-// Before any call it checks the changes: 1 to [MaxItemsPerCall] of them
-// ([ErrNoItems], [ErrTooManyItems]); ids non-empty and unique after
-// trimming (an [*ItemError]); at most [MaxDescriptionsPerCall] setting a
-// description ([ErrTooManyDescriptions]); and each setting at least one
-// field (an [*ItemError]). Ids, languages, subtitles, descriptions and the
-// names and sequences of the lists are trimmed.
-//
-// One call reads every book for Previous, which holds only the fields being
-// set, as stored: a null reads as "" or as an empty list and a description is
-// its HTML. An unknown id is an [ErrUnknownItems] error and an item that is
-// not a book an [ErrBooksOnly] one. New values are then checked as
-// [checkFields] says. One call sends only the fields given; an empty string
-// clears a language, subtitle or description, and a list replaces the book's
-// whole list, an empty one removing it. Changed is Audiobookshelf's count of
-// books that changed. A second read gives Now, with the same fields as
-// Previous. Items has every book in the order given.
-//
-// If the save fails, Now is empty, Previous is kept, and the error wraps
-// [ErrWriteIncomplete] and the API error. If only the second read fails,
-// the save went through: Now is empty, Changed and Previous are kept, and
-// the error wraps [ErrReadBack] and the read's error.
+// failedSave is the error of a save that failed with err, once a second read
+// has found how many of its books were saved.
+func failedSave(saved int, err error) error {
+	if saved == 0 {
+		return fmt.Errorf("%w: %w", ErrNotSaved, err)
+	}
+	return fmt.Errorf("%w: %w", ErrPartlySaved, err)
+}
+
+// Update sets the fields an [ItemChange] can set on books. Before any save it runs [checkChanges], reads every
+// book ([ErrUnknownItems], [ErrBooksOnly]) and runs [checkFields]. A failed
+// save returns what [Metadata.updateFailure] says. If only the read after the
+// save fails, Now is empty and the error wraps [ErrReadBack].
 func (s *Metadata) Update(ctx context.Context, changes []ItemChange) (UpdateResult, error) {
 	changes, ids, err := checkChanges(changes)
 	if err != nil {
@@ -206,7 +193,7 @@ func (s *Metadata) Update(ctx context.Context, changes []ItemChange) (UpdateResu
 	}
 	n, err := s.api.UpdateItems(ctx, updates)
 	if err != nil {
-		return res, fmt.Errorf("%w: %w", ErrWriteIncomplete, err)
+		return s.updateFailure(ctx, ids, changes, res.Items, err)
 	}
 	res.Changed = n
 	after, err := s.readBooks(ctx, ids)
@@ -219,8 +206,52 @@ func (s *Metadata) Update(ctx context.Context, changes []ItemChange) (UpdateResu
 	return res, nil
 }
 
-// checkChanges returns the changes trimmed and their ids, after the checks
-// [Metadata.Update] lists. The caller's changes are left as they are.
+// updateFailure is the result of an update whose save failed with saveErr.
+// It reads the books again. If none changed, the error wraps [ErrNotSaved]
+// and Items is empty; if some did, it wraps [ErrPartlySaved] and Items has
+// just those. If that read fails, what was saved is unknown: the error wraps
+// [ErrWriteIncomplete] and Items has every book. Items keep only their
+// Previous values, and the error also wraps saveErr.
+func (s *Metadata) updateFailure(ctx context.Context, ids []string, changes []ItemChange, items []ItemUpdateResult, saveErr error) (UpdateResult, error) {
+	after, err := s.readBooks(ctx, ids)
+	if err != nil {
+		return UpdateResult{Items: items}, fmt.Errorf("%w: %w", ErrWriteIncomplete, saveErr)
+	}
+	var saved []ItemUpdateResult
+	for i, c := range changes {
+		if !sameFields(storedFields(after[i], c), items[i].Previous) {
+			saved = append(saved, items[i])
+		}
+	}
+	return UpdateResult{Items: saved}, failedSave(len(saved), saveErr)
+}
+
+// sameFields reports whether a and b hold the same values. A missing list
+// and an empty one count as the same.
+func sameFields(a, b ItemFields) bool {
+	return samePointee(a.Title, b.Title) && samePointee(a.Language, b.Language) &&
+		samePointee(a.Subtitle, b.Subtitle) && samePointee(a.Description, b.Description) &&
+		sameList(a.Series, b.Series) && sameList(a.Authors, b.Authors) && sameList(a.Narrators, b.Narrators) &&
+		samePointee(a.Publisher, b.Publisher) && samePointee(a.PublishedYear, b.PublishedYear)
+}
+
+// samePointee reports whether a and b are both nil or point to equal values.
+func samePointee[T comparable](a, b *T) bool {
+	return (a == nil) == (b == nil) && (a == nil || *a == *b)
+}
+
+// sameList reports whether a and b are both nil or point to equal lists.
+func sameList[T comparable](a, b *[]T) bool {
+	return (a == nil) == (b == nil) && (a == nil || slices.Equal(*a, *b))
+}
+
+// checkChanges returns the changes and their ids trimmed: ids, every string
+// field, and the names and sequences of the lists. It fails
+// with [ErrNoItems] or [ErrTooManyItems] for none or more than
+// [MaxItemsPerCall], an [*ItemError] for an empty or repeated id or a change
+// that sets nothing, and [ErrTooManyDescriptions] for more than
+// [MaxDescriptionsPerCall] descriptions. The caller's changes are left as
+// they are.
 func checkChanges(changes []ItemChange) ([]ItemChange, []string, error) {
 	ids := make([]string, len(changes))
 	descriptions := 0
@@ -240,11 +271,12 @@ func checkChanges(changes []ItemChange) ([]ItemChange, []string, error) {
 	out := make([]ItemChange, len(changes))
 	for i, c := range changes {
 		if c.setsNothing() {
-			return nil, nil, &ItemError{Position: i + 1, ItemID: ids[i], Reason: "sets none of language, subtitle, description, series, authors, narrators"}
+			return nil, nil, &ItemError{Position: i + 1, ItemID: ids[i], Reason: "sets none of title, language, subtitle, description, series, authors, narrators, publisher, publishedYear"}
 		}
 		out[i] = ItemChange{
-			ItemID: ids[i], Language: trimmed(c.Language), Subtitle: trimmed(c.Subtitle), Description: trimmed(c.Description),
+			ItemID: ids[i], Title: trimmed(c.Title), Language: trimmed(c.Language), Subtitle: trimmed(c.Subtitle), Description: trimmed(c.Description),
 			Series: mapPtr(c.Series, trimmedEntry), Authors: mapPtr(c.Authors, strings.TrimSpace), Narrators: mapPtr(c.Narrators, strings.TrimSpace),
+			Publisher: trimmed(c.Publisher), PublishedYear: trimmed(c.PublishedYear),
 		}
 	}
 	return out, ids, nil
@@ -262,38 +294,75 @@ func trimmed(s *string) *string {
 // checkFields checks the fields c sets on book b, the change at position
 // pos, and returns c with its description cleaned. c is trimmed, as
 // [checkChanges] returns it. An empty string, which clears, and a value equal
-// to the stored one, both trimmed, pass untouched. A new language must pass
-// [checkPlain] with [MaxValueLength] and a new subtitle with
-// [MaxSubtitleLength]; a new description must be at most [MaxDescriptionLength]
+// to the stored one, both trimmed, pass untouched, except that a title can't
+// be cleared. A new title must pass [checkPlain] with [MaxTitleLength], a new
+// subtitle with [MaxSubtitleLength], and a new language or publisher with
+// [MaxValueLength]; a new description must be at most [MaxDescriptionLength]
 // characters and keep some text through [cleanHTML]; the lists must pass
-// [checkLists]. A failure is an [*ItemError].
+// [checkLists], and a new published year [checkYear]. A failure is an
+// [*ItemError].
 func checkFields(c ItemChange, b *abs.BookMedia, pos int) (ItemChange, error) {
-	if isNew(c.Language, b.Metadata.Language) {
-		if reason := checkPlain(*c.Language, MaxValueLength); reason != "" {
-			return c, &ItemError{Position: pos, ItemID: c.ItemID, Reason: fmt.Sprintf("language (%s) %s", quoted(*c.Language), reason)}
-		}
+	m := b.Metadata
+	if reason := cmp.Or(
+		checkBookTitle(c.Title, m.Title),
+		newPlain("language", c.Language, m.Language, MaxValueLength),
+		newPlain("subtitle", c.Subtitle, m.Subtitle, MaxSubtitleLength),
+	); reason != "" {
+		return c, &ItemError{Position: pos, ItemID: c.ItemID, Reason: reason}
 	}
-	if isNew(c.Subtitle, b.Metadata.Subtitle) {
-		if reason := badValue("subtitle", *c.Subtitle, MaxSubtitleLength); reason != "" {
-			return c, &ItemError{Position: pos, ItemID: c.ItemID, Reason: reason}
-		}
-	}
-	if isNew(c.Description, b.Metadata.Description) {
+	if isNew(c.Description, m.Description) {
 		cleaned, reason := cleanDescription(*c.Description)
 		if reason != "" {
 			return c, &ItemError{Position: pos, ItemID: c.ItemID, Reason: reason}
 		}
 		c.Description = &cleaned
 	}
-	if reason := checkLists(c, b.Metadata); reason != "" {
+	if reason := cmp.Or(
+		checkLists(c, m),
+		newPlain("publisher", c.Publisher, m.Publisher, MaxValueLength),
+		checkYear(c.PublishedYear, m.PublishedYear),
+	); reason != "" {
 		return c, &ItemError{Position: pos, ItemID: c.ItemID, Reason: reason}
 	}
 	return c, nil
 }
 
+// newPlain returns why a plain-text field, as the noun it is ("subtitle"), is
+// refused, or "". A value [isNew] rejects passes untouched; any other must
+// pass [checkPlain] with limit.
+func newPlain(what string, v *string, stored string, limit int) string {
+	if !isNew(v, stored) {
+		return ""
+	}
+	return badValue(what, *v, limit)
+}
+
+// checkBookTitle returns why a book title is refused, or "": a book must keep
+// a title, so an empty one is refused, and a new one is checked by
+// [newPlain] with [MaxTitleLength].
+func checkBookTitle(title *string, stored string) string {
+	if title != nil && *title == "" {
+		return "title is empty; a book must keep a title"
+	}
+	return newPlain("title", title, stored, MaxTitleLength)
+}
+
+// checkYear returns why a published year is refused, or "". A value [isNew]
+// rejects passes untouched; any other must be four ASCII digits.
+func checkYear(year *string, stored string) string {
+	if !isNew(year, stored) {
+		return ""
+	}
+	if len(*year) == 4 && !strings.ContainsFunc(*year, func(r rune) bool { return r < '0' || r > '9' }) {
+		return ""
+	}
+	return fmt.Sprintf(`publishedYear (%s) is not a four-digit year such as "2012"`, quoted(*year))
+}
+
 // setsNothing reports whether c sets none of the fields a change can set.
 func (c ItemChange) setsNothing() bool {
-	return c.Language == nil && c.Subtitle == nil && c.Description == nil && c.Series == nil && c.Authors == nil && c.Narrators == nil
+	return c.Title == nil && c.Language == nil && c.Subtitle == nil && c.Description == nil &&
+		c.Series == nil && c.Authors == nil && c.Narrators == nil && c.Publisher == nil && c.PublishedYear == nil
 }
 
 // isNew reports whether v sets a value that is neither empty nor, trimmed,
@@ -458,6 +527,9 @@ func mapPtr[T, U any](list *[]T, f func(T) U) *[]U {
 // null reads as "" or as an empty list; a description is its HTML.
 func storedFields(b *abs.BookMedia, c ItemChange) ItemFields {
 	var f ItemFields
+	if c.Title != nil {
+		f.Title = new(b.Metadata.Title)
+	}
 	if c.Language != nil {
 		f.Language = new(b.Metadata.Language)
 	}
@@ -476,6 +548,12 @@ func storedFields(b *abs.BookMedia, c ItemChange) ItemFields {
 	if c.Narrators != nil {
 		f.Narrators = new(storedNarrators(b.Metadata))
 	}
+	if c.Publisher != nil {
+		f.Publisher = new(b.Metadata.Publisher)
+	}
+	if c.PublishedYear != nil {
+		f.PublishedYear = new(b.Metadata.PublishedYear)
+	}
 	return f
 }
 
@@ -484,28 +562,14 @@ func storedFields(b *abs.BookMedia, c ItemChange) ItemFields {
 // case, or creates it.
 func metadataPayload(c ItemChange) *abs.MetadataPayload {
 	return &abs.MetadataPayload{
-		Language:    c.Language,
-		Subtitle:    c.Subtitle,
-		Description: c.Description,
-		Series:      mapPtr(c.Series, func(e SeriesEntry) abs.SeriesRef { return abs.SeriesRef{Name: e.Name, Sequence: e.Sequence} }),
-		Authors:     mapPtr(c.Authors, func(name string) abs.AuthorRef { return abs.AuthorRef{Name: name} }),
-		Narrators:   c.Narrators,
+		Title:         c.Title,
+		Language:      c.Language,
+		Subtitle:      c.Subtitle,
+		Description:   c.Description,
+		Series:        mapPtr(c.Series, func(e SeriesEntry) abs.SeriesRef { return abs.SeriesRef{Name: e.Name, Sequence: e.Sequence} }),
+		Authors:       mapPtr(c.Authors, func(name string) abs.AuthorRef { return abs.AuthorRef{Name: name} }),
+		Narrators:     c.Narrators,
+		Publisher:     c.Publisher,
+		PublishedYear: c.PublishedYear,
 	}
-}
-
-// readBooks reads books by id in one call and decodes them, in the order of
-// ids. It fails as [Metadata.booksByID] does, and with a [*MediaError] for a
-// book whose media cannot be decoded.
-func (s *Metadata) readBooks(ctx context.Context, ids []string) ([]*abs.BookMedia, error) {
-	byID, err := s.booksByID(ctx, ids)
-	if err != nil {
-		return nil, err
-	}
-	books := make([]*abs.BookMedia, len(ids))
-	for i, id := range ids {
-		if books[i], err = asBook(byID[id]); err != nil {
-			return nil, err
-		}
-	}
-	return books, nil
 }

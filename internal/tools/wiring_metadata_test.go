@@ -94,6 +94,33 @@ func (s *MetadataWiringSuite) TestUpdateItems_SubtitleFullStack() {
 	s.Equal(map[string]any{"subtitle": "[роман]"}, out.Items[0].Previous, "the subtitle that was there, and no other field")
 }
 
+func (s *MetadataWiringSuite) TestUpdateItems_TitleFullStack() {
+	// A book with a typo in its title.
+	s.routes["/api/items/batch/get"] = map[string]any{"libraryItems": []any{map[string]any{
+		"id": "li_1", "mediaType": "book",
+		"media": map[string]any{"metadata": map[string]any{"title": "Неотопырь", "publisher": "Азбука", "publishedYear": "2009"}},
+	}}}
+	s.routes["/api/items/batch/update"] = map[string]any{"success": true, "updates": 1}
+	s.StartServer()
+
+	result := s.callTool(s.tool("update_items"), map[string]any{
+		"items": []any{map[string]any{"itemId": "li_1", "title": "Нетопырь", "publishedYear": "2010"}},
+	})
+
+	s.Require().False(result.IsError, resultText(result))
+	s.JSONEq(`[{"id":"li_1","mediaPayload":{"metadata":{"title":"Нетопырь","publishedYear":"2010"}}}]`,
+		string(s.srv.LastBodyFor("/api/items/batch/update")), "the new title and year, and nothing else")
+
+	var out struct {
+		Items []struct {
+			Previous map[string]any `json:"previous"`
+		} `json:"items"`
+	}
+	s.resultJSON(result, &out)
+	s.Require().Len(out.Items, 1)
+	s.Equal(map[string]any{"title": "Неотопырь", "publishedYear": "2009"}, out.Items[0].Previous, "the title and year that were there, and no other field")
+}
+
 func (s *MetadataWiringSuite) TestUpdateItems_SeriesFullStack() {
 	s.routeSolaris()
 	s.StartServer()

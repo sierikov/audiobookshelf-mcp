@@ -348,13 +348,16 @@ type MediaPayload struct {
 // replaces the whole list on the book: an empty Series takes the book out of
 // all its series.
 type MetadataPayload struct {
-	Genres      *[]string    `json:"genres,omitzero"`
-	Language    *string      `json:"language,omitzero"`
-	Subtitle    *string      `json:"subtitle,omitzero"`
-	Description *string      `json:"description,omitzero"`
-	Authors     *[]AuthorRef `json:"authors,omitzero"`
-	Narrators   *[]string    `json:"narrators,omitzero"`
-	Series      *[]SeriesRef `json:"series,omitzero"`
+	Title         *string      `json:"title,omitzero"`
+	Genres        *[]string    `json:"genres,omitzero"`
+	Language      *string      `json:"language,omitzero"`
+	Subtitle      *string      `json:"subtitle,omitzero"`
+	Description   *string      `json:"description,omitzero"`
+	Authors       *[]AuthorRef `json:"authors,omitzero"`
+	Narrators     *[]string    `json:"narrators,omitzero"`
+	Series        *[]SeriesRef `json:"series,omitzero"`
+	Publisher     *string      `json:"publisher,omitzero"`
+	PublishedYear *string      `json:"publishedYear,omitzero"`
 }
 
 // AudibleChapters is Audible's chapter list for one edition, as Audnexus

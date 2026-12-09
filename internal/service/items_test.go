@@ -22,6 +22,7 @@ func TestItems_Get_Book(t *testing.T) {
 			PublishedYear: "2025", Publisher: "Harper Voyager", Language: "English",
 		},
 		Duration: 43200,
+		Tags:     []string{"horror"},
 	}), nil)
 
 	detail, err := NewItems(api).Get(context.Background(), "item-1")
@@ -38,6 +39,7 @@ func TestItems_Get_Book(t *testing.T) {
 		PublishedYear: "2025",
 		Publisher:     "Harper Voyager",
 		Genres:        []string{"Fantasy"},
+		Tags:          []string{"horror"},
 		Language:      "English",
 	}, detail, "a book without authors, narrators or series has empty lists, never nil, so they can be sent straight back")
 }
@@ -154,17 +156,4 @@ func TestItems_InProgress_ReturnsAPIErrorUnchanged(t *testing.T) {
 	_, err := NewItems(api).InProgress(context.Background(), 5)
 
 	require.Equal(t, errAPI, err)
-}
-
-func TestItemsGet_Tags(t *testing.T) {
-	api := NewMockItemsAPI(t)
-	api.EXPECT().Item(mock.Anything, "item-1").Return(libraryItem("item-1", abs.MediaTypeBook, abs.BookMedia{
-		Metadata: abs.BookMetadata{Title: "Katabasis"},
-		Tags:     []string{"horror"},
-	}), nil)
-
-	detail, err := NewItems(api).Get(context.Background(), "item-1")
-
-	require.NoError(t, err)
-	assert.Equal(t, []string{"horror"}, detail.Tags)
 }

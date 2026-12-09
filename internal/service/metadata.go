@@ -139,7 +139,7 @@ func (s *Metadata) SearchBooks(ctx context.Context, itemID, provider, region, ti
 // is set for audible only.
 func searchProvider(provider, region string) (apiProvider, normalised string, err error) {
 	switch {
-	case !slices.Contains(metadataProviders, provider):
+	case !slices.Contains(MetadataProviders(), provider):
 		return "", "", unknownProvider(provider)
 	case provider == "audible":
 		return audibleProvider(region)
@@ -152,7 +152,7 @@ func searchProvider(provider, region string) (apiProvider, normalised string, er
 // unknownProvider is the [ErrUnknownProvider] error for a name that is not
 // one of [MetadataProviders].
 func unknownProvider(provider string) error {
-	return fmt.Errorf("%w %q (use one of: %s)", ErrUnknownProvider, provider, strings.Join(metadataProviders, ", "))
+	return fmt.Errorf("%w %q (use one of: %s)", ErrUnknownProvider, provider, strings.Join(MetadataProviders(), ", "))
 }
 
 // toCandidates maps a provider's matches, cleaning their text: the
@@ -210,11 +210,12 @@ func (s *Metadata) books(ctx context.Context, libraryID string) ([]MetadataItem,
 	return items, nil
 }
 
-// booksByID fetches books by id in one call and returns them by id. An id
-// Audiobookshelf does not know is an [ErrUnknownItems] error listing all
-// such ids in the order given; an item that is not a book is an
-// [ErrBooksOnly] error.
-func (s *Metadata) booksByID(ctx context.Context, ids []string) (map[string]abs.LibraryItem, error) {
+// readBooks reads books by id in one call and decodes them, in the order of
+// ids. An item that is not a book is an [ErrBooksOnly] error; ids
+// Audiobookshelf does not know are one [ErrUnknownItems] error that lists
+// them in the order given; a book whose media cannot be decoded is a
+// [*MediaError].
+func (s *Metadata) readBooks(ctx context.Context, ids []string) ([]*abs.BookMedia, error) {
 	found, err := s.api.ItemsByID(ctx, ids)
 	if err != nil {
 		return nil, err
@@ -235,7 +236,13 @@ func (s *Metadata) booksByID(ctx context.Context, ids []string) (map[string]abs.
 	if len(unknown) > 0 {
 		return nil, fmt.Errorf("%w: %s", ErrUnknownItems, strings.Join(unknown, ", "))
 	}
-	return byID, nil
+	books := make([]*abs.BookMedia, len(ids))
+	for i, id := range ids {
+		if books[i], err = asBook(byID[id]); err != nil {
+			return nil, err
+		}
+	}
+	return books, nil
 }
 
 // asBook decodes a library item as a book.

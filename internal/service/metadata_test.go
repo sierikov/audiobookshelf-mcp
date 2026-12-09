@@ -32,7 +32,7 @@ func metaLibrary() abs.ItemsPage {
 	}}
 }
 
-func TestMetadataOverview(t *testing.T) {
+func TestMetadata_Overview(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().LibraryItems(mock.Anything, "lib_1", abs.Page{Limit: 0}, "").Return(metaLibrary(), nil)
 
@@ -49,7 +49,7 @@ func TestMetadataOverview(t *testing.T) {
 	}, got)
 }
 
-func TestMetadataOverview_PodcastLibraryRejected(t *testing.T) {
+func TestMetadata_Overview_PodcastLibraryRejected(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().LibraryItems(mock.Anything, "lib_p", abs.Page{Limit: 0}, "").
 		Return(abs.ItemsPage{Results: []abs.LibraryItem{podcastItem("pod_1", "Show", "Host", 3)}}, nil)
@@ -60,7 +60,7 @@ func TestMetadataOverview_PodcastLibraryRejected(t *testing.T) {
 	assert.Contains(t, err.Error(), "pod_1")
 }
 
-func TestMetadataOverview_UndecodableBook(t *testing.T) {
+func TestMetadata_Overview_UndecodableBook(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().LibraryItems(mock.Anything, "lib_1", abs.Page{Limit: 0}, "").
 		Return(abs.ItemsPage{Results: []abs.LibraryItem{brokenItem("li_1", abs.MediaTypeBook)}}, nil)
@@ -72,7 +72,7 @@ func TestMetadataOverview_UndecodableBook(t *testing.T) {
 	assert.Equal(t, "li_1", me.ItemID)
 }
 
-func TestMetadataOverview_APIError(t *testing.T) {
+func TestMetadata_Overview_APIError(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().LibraryItems(mock.Anything, "lib_1", abs.Page{Limit: 0}, "").Return(abs.ItemsPage{}, errAPI)
 
@@ -81,7 +81,7 @@ func TestMetadataOverview_APIError(t *testing.T) {
 	assert.Equal(t, errAPI, err)
 }
 
-func TestMetadataFind(t *testing.T) {
+func TestMetadata_Find(t *testing.T) {
 	tests := []struct {
 		name   string
 		filter ItemFilter
@@ -116,7 +116,7 @@ func TestMetadataFind(t *testing.T) {
 	}
 }
 
-func TestMetadataFind_MapsBook(t *testing.T) {
+func TestMetadata_Find_MapsBook(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().LibraryItems(mock.Anything, "lib_1", abs.Page{Limit: 0}, "").Return(abs.ItemsPage{Results: []abs.LibraryItem{
 		metaBook("li_1", "Solaris", "Станислав Лем", "Cycle", "English", "<p>One</p><p>Two &amp; three</p>",
@@ -132,7 +132,7 @@ func TestMetadataFind_MapsBook(t *testing.T) {
 	}}, got.Items)
 }
 
-func TestMetadataFind_EscapedMarkupIsNotAMissingDescription(t *testing.T) {
+func TestMetadata_Find_EscapedMarkupIsNotAMissingDescription(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().LibraryItems(mock.Anything, "lib_1", abs.Page{Limit: 0}, "").Return(abs.ItemsPage{Results: []abs.LibraryItem{
 		metaBook("li_1", "Solaris", "", "", "", "<p>&lt;untitled&gt;</p>", nil, nil),
@@ -144,7 +144,7 @@ func TestMetadataFind_EscapedMarkupIsNotAMissingDescription(t *testing.T) {
 	assert.Empty(t, got.Items)
 }
 
-func TestMetadataFind_BadInput(t *testing.T) {
+func TestMetadata_Find_BadInput(t *testing.T) {
 	tests := []struct {
 		name   string
 		filter ItemFilter
@@ -163,12 +163,11 @@ func TestMetadataFind_BadInput(t *testing.T) {
 			_, err := NewMetadata(api).Find(t.Context(), "lib_1", tt.filter, tt.page)
 
 			require.ErrorIs(t, err, tt.target)
-			api.AssertNotCalled(t, "LibraryItems", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 		})
 	}
 }
 
-func TestMetadataFind_APIError(t *testing.T) {
+func TestMetadata_Find_APIError(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().LibraryItems(mock.Anything, "lib_1", abs.Page{Limit: 0}, "").Return(abs.ItemsPage{}, errAPI)
 
@@ -177,45 +176,45 @@ func TestMetadataFind_APIError(t *testing.T) {
 	assert.Equal(t, errAPI, err)
 }
 
-func TestMetadataBooksByID(t *testing.T) {
+func TestMetadata_ReadBooks_InIDOrder(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().ItemsByID(mock.Anything, []string{"li_1", "li_2"}).
 		Return([]abs.LibraryItem{bookItem("li_2", "B", "b", 1), bookItem("li_1", "A", "a", 1)}, nil)
 
-	got, err := NewMetadata(api).booksByID(t.Context(), []string{"li_1", "li_2"})
+	got, err := NewMetadata(api).readBooks(t.Context(), []string{"li_1", "li_2"})
 
 	require.NoError(t, err)
-	assert.Len(t, got, 2)
-	assert.Equal(t, "li_1", got["li_1"].ID)
-	assert.Equal(t, "li_2", got["li_2"].ID)
+	require.Len(t, got, 2)
+	assert.Equal(t, "A", got[0].Metadata.Title)
+	assert.Equal(t, "B", got[1].Metadata.Title)
 }
 
-func TestMetadataBooksByID_UnknownIDsInInputOrder(t *testing.T) {
+func TestMetadata_ReadBooks_UnknownIDsInInputOrder(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().ItemsByID(mock.Anything, []string{"li_9", "li_1", "li_10"}).
 		Return([]abs.LibraryItem{bookItem("li_1", "A", "a", 1)}, nil)
 
-	_, err := NewMetadata(api).booksByID(t.Context(), []string{"li_9", "li_1", "li_10"})
+	_, err := NewMetadata(api).readBooks(t.Context(), []string{"li_9", "li_1", "li_10"})
 
 	require.ErrorIs(t, err, ErrUnknownItems)
 	assert.EqualError(t, err, "unknown item ids: li_9, li_10")
 }
 
-func TestMetadataBooksByID_PodcastRejected(t *testing.T) {
+func TestMetadata_ReadBooks_PodcastRejected(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().ItemsByID(mock.Anything, []string{"pod_1"}).
 		Return([]abs.LibraryItem{podcastItem("pod_1", "Show", "Host", 1)}, nil)
 
-	_, err := NewMetadata(api).booksByID(t.Context(), []string{"pod_1"})
+	_, err := NewMetadata(api).readBooks(t.Context(), []string{"pod_1"})
 
 	require.ErrorIs(t, err, ErrBooksOnly)
 }
 
-func TestMetadataBooksByID_APIError(t *testing.T) {
+func TestMetadata_ReadBooks_APIError(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().ItemsByID(mock.Anything, []string{"li_1"}).Return(nil, errAPI)
 
-	_, err := NewMetadata(api).booksByID(t.Context(), []string{"li_1"})
+	_, err := NewMetadata(api).readBooks(t.Context(), []string{"li_1"})
 
 	assert.Equal(t, errAPI, err)
 }
@@ -224,7 +223,7 @@ func solaris() abs.LibraryItem {
 	return bookItem("li_1", "Солярис", "Станислав Лем", 3600)
 }
 
-func TestMetadataSearchBooks(t *testing.T) {
+func TestMetadata_SearchBooks(t *testing.T) {
 	matches := []abs.BookMatch{{
 		Title: "Солярис", Subtitle: "Роман", Author: "Станислав Лем", Narrator: "Чтец",
 		Publisher: "АСТ", PublishedYear: "1961", Language: "Russian",
@@ -265,7 +264,7 @@ func TestMetadataSearchBooks(t *testing.T) {
 	}
 }
 
-func TestMetadataSearchBooks_BadInput(t *testing.T) {
+func TestMetadata_SearchBooks_BadInput(t *testing.T) {
 	tests := []struct {
 		name             string
 		provider, region string
@@ -285,18 +284,17 @@ func TestMetadataSearchBooks_BadInput(t *testing.T) {
 			_, err := NewMetadata(api).SearchBooks(t.Context(), "li_1", tt.provider, tt.region, "", "")
 
 			require.ErrorIs(t, err, tt.target)
-			api.AssertNotCalled(t, "SearchBooks", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 		})
 	}
 }
 
-func TestMetadataSearchBooks_UnknownProviderListsProviders(t *testing.T) {
+func TestMetadata_SearchBooks_UnknownProviderListsProviders(t *testing.T) {
 	_, err := NewMetadata(NewMockMetadataAPI(t)).SearchBooks(t.Context(), "li_1", "goodreads", "", "", "")
 
 	assert.ErrorContains(t, err, "fantlab, google, audible, openlibrary, itunes")
 }
 
-func TestMetadataSearchBooks_APIError(t *testing.T) {
+func TestMetadata_SearchBooks_APIError(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().Item(mock.Anything, "li_1").Return(solaris(), nil)
 	api.EXPECT().SearchBooks(mock.Anything, "google", "Солярис", "Станислав Лем", "li_1").Return(nil, errAPI)
@@ -306,7 +304,7 @@ func TestMetadataSearchBooks_APIError(t *testing.T) {
 	assert.Equal(t, errAPI, err)
 }
 
-func TestMetadataSearchBooks_CleansProviderText(t *testing.T) {
+func TestMetadata_SearchBooks_CleansProviderText(t *testing.T) {
 	// A blurb that tries to steer the model: an instruction in a comment, a
 	// paragraph hidden with CSS, a sentence in invisible tag characters
 	// ("Ignore"), and a script.

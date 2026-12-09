@@ -28,8 +28,9 @@
 //     default; writes)
 //   - metadata: survey genres, tags, language and descriptions across a
 //     library, find books by them, look a book up in a metadata source, and
-//     add or remove genres and tags or set language, subtitle, description,
-//     series, authors and narrators (opt-in, disabled by default; writes)
+//     add or remove genres and tags or set title, language, subtitle,
+//     description, series, authors, narrators, publisher and published year
+//     (opt-in, disabled by default; writes)
 //   - covers: find cover images for a book on a metadata source, shown as
 //     images next to the current cover, and set a book's cover from one of
 //     them; write the prompt for a cover to paste into an image app; and,
@@ -58,14 +59,18 @@
 // the token is never on ffmpeg's command line, where other processes could
 // read it.
 //
-// The metadata toolset adds and removes genres and tags, and sets language,
-// subtitle, description, series, authors and narrators. Its remove tools and
-// update_items are annotated destructive.
+// The metadata toolset adds and removes genres and tags, and sets title,
+// language, subtitle, description, series, authors, narrators, publisher and
+// published year. Its remove tools and update_items are annotated destructive.
 // Every write can be undone, except what the text checks below refuse: the
 // list tools by calling the opposite tool with each book's added or removed
-// values, update_items by passing the previous values it returns. Audiobookshelf can limit what a user sees by tag, so
-// add_tags and remove_tags can change what a restricted user, such as a kids
-// account, can see.
+// values, update_items by passing the previous values it returns. If a write
+// fails, the service reads the books again: the error says that none was
+// saved, or gives the previous values of those that were.
+// Audiobookshelf can limit what a user sees by exact tag, so add_tags and
+// remove_tags can change what a restricted user, such as a kids account, can
+// see; their descriptions tell the model to ask whether a tag controls access
+// before changing it.
 //
 // The covers toolset's set_cover replaces a book's cover with the image at a
 // web address, and that is final: Audiobookshelf deletes the old cover file, so

@@ -580,6 +580,24 @@ func TestUpdateItems_Subtitle(t *testing.T) {
 	assert.NotContains(t, string(srv.LastBody()), "null")
 }
 
+func TestUpdateItems_TitlePublisherAndYear(t *testing.T) {
+	c, srv := newClient(t, map[string]any{"/api/items/batch/update": map[string]any{"success": true, "updates": 2}})
+
+	n, err := c.UpdateItems(t.Context(), []abs.ItemUpdate{
+		{ID: "li_1", MediaPayload: abs.MediaPayload{Metadata: &abs.MetadataPayload{Title: new("Нетопырь")}}},
+		{ID: "li_2", MediaPayload: abs.MediaPayload{Metadata: &abs.MetadataPayload{Publisher: new(""), PublishedYear: new("2012")}}},
+	})
+
+	require.NoError(t, err)
+	assert.Equal(t, 2, n)
+	// A field that is set is sent, a cleared one goes out as "", and one left
+	// out has no key at all.
+	assert.JSONEq(t, `[
+		{"id":"li_1","mediaPayload":{"metadata":{"title":"Нетопырь"}}},
+		{"id":"li_2","mediaPayload":{"metadata":{"publisher":"","publishedYear":"2012"}}}
+	]`, string(srv.LastBody()))
+}
+
 func TestUpdateItems_Non200IsError(t *testing.T) {
 	c, _ := newClient(t, map[string]any{})
 

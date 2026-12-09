@@ -328,9 +328,10 @@ func toMetadataCandidates(cs []service.MetadataCandidate) []metadataCandidateOut
 
 // providerEnum lists the metadata providers as the values a schema allows.
 func providerEnum() []any {
-	providers := make([]any, 0, len(service.MetadataProviders()))
-	for _, p := range service.MetadataProviders() {
-		providers = append(providers, p)
+	names := service.MetadataProviders()
+	providers := make([]any, len(names))
+	for i, p := range names {
+		providers[i] = p
 	}
 	return providers
 }
