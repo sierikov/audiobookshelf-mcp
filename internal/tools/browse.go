@@ -33,12 +33,9 @@ func listSeries(svc BrowseService) ServerTool {
 			InputSchema: &jsonschema.Schema{
 				Type: "object",
 				Properties: map[string]*jsonschema.Schema{
-					"libraryId": {
-						Type:        "string",
-						Description: "Library ID (from list_libraries)",
-					},
-					"limit": limitSchema("Max results per page (default 20)"),
-					"page":  pageSchema(),
+					"libraryId": libraryIDSchema(),
+					"limit":     limitSchema("Max results per page (default 20)"),
+					"page":      pageSchema(),
 				},
 				Required: []string{"libraryId"},
 			},
@@ -196,12 +193,9 @@ func listCollections(svc BrowseService) ServerTool {
 			InputSchema: &jsonschema.Schema{
 				Type: "object",
 				Properties: map[string]*jsonschema.Schema{
-					"libraryId": {
-						Type:        "string",
-						Description: "Library ID (from list_libraries)",
-					},
-					"limit": limitSchema("Max results per page (default 20)"),
-					"page":  pageSchema(),
+					"libraryId": libraryIDSchema(),
+					"limit":     limitSchema("Max results per page (default 20)"),
+					"page":      pageSchema(),
 				},
 				Required: []string{"libraryId"},
 			},

@@ -8,6 +8,11 @@ import (
 	"github.com/sierikov/audiobookshelf-mcp/internal/service"
 )
 
+// libraryIDSchema describes a library id argument.
+func libraryIDSchema() *jsonschema.Schema {
+	return &jsonschema.Schema{Type: "string", Description: "Library ID (from list_libraries)"}
+}
+
 // limitSchema describes an optional page size: a whole number from 1 to
 // [service.MaxPageLimit].
 func limitSchema(description string) *jsonschema.Schema {

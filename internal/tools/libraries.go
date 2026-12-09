@@ -70,10 +70,7 @@ func searchLibrary(svc LibraryService) ServerTool {
 			InputSchema: &jsonschema.Schema{
 				Type: "object",
 				Properties: map[string]*jsonschema.Schema{
-					"libraryId": {
-						Type:        "string",
-						Description: "Library ID (from list_libraries)",
-					},
+					"libraryId": libraryIDSchema(),
 					"query": {
 						Type:        "string",
 						Description: "Search term (title, author, narrator)",
@@ -145,12 +142,9 @@ func listLibraryItems(svc LibraryService) ServerTool {
 			InputSchema: &jsonschema.Schema{
 				Type: "object",
 				Properties: map[string]*jsonschema.Schema{
-					"libraryId": {
-						Type:        "string",
-						Description: "Library ID (from list_libraries)",
-					},
-					"limit": limitSchema("Max items per page (default 20)"),
-					"page":  pageSchema(),
+					"libraryId": libraryIDSchema(),
+					"limit":     limitSchema("Max items per page (default 20)"),
+					"page":      pageSchema(),
 					"sort": {
 						Type:        "string",
 						Description: "Sort field (e.g. media.metadata.title)",

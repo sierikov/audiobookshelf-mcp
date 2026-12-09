@@ -37,10 +37,6 @@ const (
 // caller gives no limit.
 const defaultFindLimit = 50
 
-func libraryIDSchema() *jsonschema.Schema {
-	return &jsonschema.Schema{Type: "string", Description: "Library ID (from list_libraries)"}
-}
-
 // itemIDsSchema describes the list of book ids the write tools take.
 func itemIDsSchema() *jsonschema.Schema {
 	return &jsonschema.Schema{
