@@ -1,12 +1,18 @@
 package tools
 
 import (
+	"errors"
+	"fmt"
+	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/sierikov/audiobookshelf-mcp/internal/update"
 )
 
 // connect starts srv in memory and returns what a client sees when it
@@ -53,17 +59,127 @@ func TestNewServer_EveryToolHasItsOwnTitle(t *testing.T) {
 	}
 }
 
+// datesText is the instructions' line on dates, in this machine's time zone.
+func datesText() string {
+	return fmt.Sprintf(datesInstructions, zoneText(time.Now(), os.Getenv, os.Readlink))
+}
+
 func TestNewServer_ReportsVersionAndInstructions(t *testing.T) {
-	init := connect(t, NewServer(Services{}, Options{Version: "1.2.3", Instructions: "say hi"}))
+	init := connect(t, NewServer(Services{}, Options{Version: "1.2.3", Toolsets: []string{"items"}, Instructions: "say hi"}))
 
 	assert.Equal(t, "1.2.3", init.ServerInfo.Version)
 	assert.Equal(t, baseInstructions+"\n\nsay hi", init.Instructions)
 }
 
 func TestNewServer_SendsTheBaseInstructionsAlone(t *testing.T) {
-	init := connect(t, NewServer(Services{}, Options{Version: "1.2.3"}))
+	init := connect(t, NewServer(Services{}, Options{Version: "1.2.3", Toolsets: []string{"items"}}))
 
 	assert.Equal(t, baseInstructions, init.Instructions)
+}
+
+// TestNewServer_InstructionsFollowTheToolsets: each part of the instructions
+// names tools or results of one toolset, so it is there only when that toolset
+// is on.
+func TestNewServer_InstructionsFollowTheToolsets(t *testing.T) {
+	tests := []struct {
+		name     string
+		toolsets []string
+		want     string // appended to baseInstructions
+	}{
+		{"items", []string{"items"}, ""},
+		{"libraries: where to start", []string{"libraries"}, " " + startInstructions},
+		{"playback: the dates", []string{"playback"}, " " + datesText()},
+		{"metadata: the loop", []string{"metadata"}, " " + metadataFlowInstructions},
+		{"the defaults", nil, " " + startInstructions + " " + datesText()},
+		{"all", []string{"all"}, " " + startInstructions + " " + datesText() + " " + metadataFlowInstructions + " " + coverFlowText + " " + noKeyCoversInstructions},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			init := connect(t, NewServer(Services{}, Options{Toolsets: tt.toolsets}))
+
+			assert.Equal(t, baseInstructions+tt.want, init.Instructions)
+		})
+	}
+}
+
+func TestNewServer_InstructionsSayWhereToStart(t *testing.T) {
+	assert.Equal(t, "Start with list_libraries for a library's id; search_library then finds books and authors by title, author or narrator.", startInstructions)
+}
+
+func TestNewServer_InstructionsNameTheTimeZone(t *testing.T) {
+	assert.Equal(t, "Dates in results are YYYY-MM-DD, in the server's time zone, %s.", datesInstructions)
+}
+
+func TestNewServer_InstructionsGiveTheMetadataLoop(t *testing.T) {
+	for _, step := range []string{
+		"get_metadata_overview shows what the library has",
+		"find_items finds the books",
+		"show the user every change, book by book, and get their yes",
+		"read the books again to check it",
+		"Every write returns what it changed, which is what you need to undo it",
+		"To rename a genre or tag, add the new name before removing the old one; only for a change of case, remove first.",
+	} {
+		assert.Contains(t, metadataFlowInstructions, step)
+	}
+}
+
+// TestNewServer_InstructionsFitClaudeCodesCut: Claude Code keeps the first
+// 4,096 characters of a server's instructions, so everything, with every
+// toolset, a key and the longest update notice, fits.
+func TestNewServer_InstructionsFitClaudeCodesCut(t *testing.T) {
+	notice := update.AgentNotice("10.10.10", "10.10.9", update.MethodUnknown)
+	for _, m := range []update.Method{update.MethodNPM, update.MethodGo} {
+		if n := update.AgentNotice("10.10.10", "10.10.9", m); len(n) > len(notice) {
+			notice = n
+		}
+	}
+	svcs := Services{CoverArt: NewMockCoverArtService(t)}
+
+	init := connect(t, NewServer(svcs, Options{Toolsets: []string{"all"}, Instructions: notice}))
+
+	assert.LessOrEqual(t, len(init.Instructions), 4096, "instructions are %d characters", len(init.Instructions))
+	assert.True(t, strings.HasSuffix(init.Instructions, notice))
+}
+
+func TestZoneText(t *testing.T) {
+	cest := time.Date(2026, 10, 20, 12, 0, 0, 0, time.FixedZone("CEST", 2*60*60))
+	noLink := func(string) (string, error) { return "", errors.New("no link") }
+	env := func(tz string) func(string) string {
+		return func(key string) string {
+			if key == "TZ" {
+				return tz
+			}
+			return ""
+		}
+	}
+
+	tests := []struct {
+		name     string
+		now      time.Time
+		tz       string
+		readlink func(string) (string, error)
+		want     string
+	}{
+		{"TZ names the zone", cest, "Europe/Berlin", noLink, "Europe/Berlin"},
+		{"TZ with a leading colon", cest, ":Europe/Berlin", noLink, "Europe/Berlin"},
+		{"TZ as a zoneinfo path", cest, "/usr/share/zoneinfo/Europe/Berlin", noLink, "Europe/Berlin"},
+		{
+			"the /etc/localtime link names the zone", cest, "",
+			func(path string) (string, error) {
+				if path != "/etc/localtime" {
+					return "", errors.New("unexpected path " + path)
+				}
+				return "/var/db/timezone/zoneinfo/Europe/Berlin", nil
+			},
+			"Europe/Berlin",
+		},
+		{"no name falls back to the abbreviation", cest, "", noLink, "CEST"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, zoneText(tc.now, env(tc.tz), tc.readlink))
+		})
+	}
 }
 
 func TestNewServer_InstructionsMarkUntrustedResults(t *testing.T) {
@@ -106,6 +222,7 @@ func TestNewServer_InstructionsAboutMadeCovers(t *testing.T) {
 		"never ask for the key in the chat. Until then, get_cover_prompt gives a prompt for the user's own Gemini or ChatGPT app."
 
 	withKey := Services{CoverArt: NewMockCoverArtService(t)}
+	allButCovers := " " + startInstructions + " " + datesText() + " " + metadataFlowInstructions
 	tests := []struct {
 		name     string
 		svcs     Services
@@ -113,10 +230,10 @@ func TestNewServer_InstructionsAboutMadeCovers(t *testing.T) {
 		want     string // appended to baseInstructions
 	}{
 		{"covers on and a key", withKey, []string{"covers"}, " " + coverFlowText + " " + paidCoversInstructions},
-		{"covers on through all and a key", withKey, []string{"all"}, " " + coverFlowText + " " + paidCoversInstructions},
+		{"covers on through all and a key", withKey, []string{"all"}, allButCovers + " " + coverFlowText + " " + paidCoversInstructions},
 		{"covers on and no key", Services{}, []string{"covers"}, " " + coverFlowText + " " + noKeyText},
-		{"covers on through all and no key", Services{}, []string{"all"}, " " + coverFlowText + " " + noKeyText},
-		{"covers off and a key", withKey, nil, ""},
+		{"covers on through all and no key", Services{}, []string{"all"}, allButCovers + " " + coverFlowText + " " + noKeyText},
+		{"covers off and a key", withKey, []string{"items"}, ""},
 		{"covers off and no key", Services{}, []string{"items"}, ""},
 	}
 	for _, tt := range tests {
