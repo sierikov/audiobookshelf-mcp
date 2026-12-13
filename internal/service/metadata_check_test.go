@@ -1,6 +1,7 @@
 package service
 
 import (
+	"fmt"
 	"strconv"
 	"testing"
 
@@ -68,37 +69,46 @@ func TestCheckItemIDs(t *testing.T) {
 
 func TestCheckValues(t *testing.T) {
 	t.Run("trims values", func(t *testing.T) {
-		got, err := checkValues([]string{" Science Fiction "})
+		got, err := checkValues([]string{" Science Fiction "}, addToList)
 
 		require.NoError(t, err)
 		assert.Equal(t, []string{"Science Fiction"}, got)
 	})
 	t.Run("no values", func(t *testing.T) {
-		_, err := checkValues([]string{})
+		_, err := checkValues([]string{}, addToList)
 
 		assert.ErrorIs(t, err, ErrNoValues)
 	})
 	t.Run("empty value", func(t *testing.T) {
-		_, err := checkValues([]string{"A", " "})
+		_, err := checkValues([]string{"A", " "}, addToList)
 
 		var ve *ValueError
 		require.ErrorAs(t, err, &ve)
 		assert.Equal(t, 2, ve.Position)
 		assert.Equal(t, "value 2 is empty", err.Error())
 	})
-	t.Run("case duplicate", func(t *testing.T) {
-		_, err := checkValues([]string{"Fiction", "fiction"})
+	t.Run("case variants to add", func(t *testing.T) {
+		_, err := checkValues([]string{"Fiction", "fiction"}, addToList)
 
 		var ve *ValueError
 		require.ErrorAs(t, err, &ve)
 		assert.Equal(t, 2, ve.Position)
 		assert.Equal(t, `value 2 differs only in case from value 1 ("Fiction")`, err.Error())
 	})
-	t.Run("exact duplicate is also rejected", func(t *testing.T) {
-		_, err := checkValues([]string{"Fiction", "Fiction"})
+	// A book can hold Sci-Fi and sci-fi both, and one call removes them.
+	t.Run("case variants to remove", func(t *testing.T) {
+		got, err := checkValues([]string{"Sci-Fi", " sci-fi"}, removeFromList)
 
-		assert.EqualError(t, err, `value 2 differs only in case from value 1 ("Fiction")`)
+		require.NoError(t, err)
+		assert.Equal(t, []string{"Sci-Fi", "sci-fi"}, got)
 	})
+	for _, op := range []listOp{addToList, removeFromList} {
+		t.Run(fmt.Sprintf("a repeat, op %d", op), func(t *testing.T) {
+			_, err := checkValues([]string{"Fiction", " Fiction"}, op)
+
+			assert.EqualError(t, err, `value 2 repeats value 1 ("Fiction")`)
+		})
+	}
 }
 
 func TestAddValues(t *testing.T) {

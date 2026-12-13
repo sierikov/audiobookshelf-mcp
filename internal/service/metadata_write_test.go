@@ -173,6 +173,31 @@ func TestMetadata_RemoveGenres_LastValueSendsEmptyList(t *testing.T) {
 	}}, got)
 }
 
+func TestMetadata_AddGenres_RefusesCaseVariants(t *testing.T) {
+	api := NewMockMetadataAPI(t)
+
+	_, err := NewMetadata(api).AddGenres(t.Context(), []string{"li_1"}, []string{"Fiction", "fiction"})
+
+	require.EqualError(t, err, `value 2 differs only in case from value 1 ("Fiction")`)
+}
+
+// TestMetadata_RemoveGenres_CaseVariantsInOneCall: a book with Sci-Fi and
+// sci-fi loses both in one call; each value still matches exactly.
+func TestMetadata_RemoveGenres_CaseVariantsInOneCall(t *testing.T) {
+	api := NewMockMetadataAPI(t)
+	api.EXPECT().ItemsByID(mock.Anything, []string{"li_1"}).
+		Return([]abs.LibraryItem{listBook("li_1", "Dune", []string{"Sci-Fi", "sci-fi", "SCI-FI"}, nil)}, nil)
+	sent := recordUpdates(api, 1)
+
+	got, err := NewMetadata(api).RemoveGenres(t.Context(), []string{"li_1"}, []string{"Sci-Fi", "sci-fi"})
+
+	require.NoError(t, err)
+	assertSentJSON(t, `[{"id":"li_1","mediaPayload":{"metadata":{"genres":["SCI-FI"]}}}]`, *sent)
+	assert.Equal(t, ListChangeResult{Changed: 1, Items: []ListChange{
+		{ItemID: "li_1", Title: "Dune", Previous: []string{"Sci-Fi", "sci-fi", "SCI-FI"}, Now: []string{"SCI-FI"}, Values: []string{"Sci-Fi", "sci-fi"}},
+	}}, got)
+}
+
 func TestMetadata_RemoveGenres_PartialOverlap(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().ItemsByID(mock.Anything, []string{"li_1", "li_2"}).Return([]abs.LibraryItem{
@@ -272,8 +297,8 @@ func TestMetadata_ListWrites_CheckErrors(t *testing.T) {
 		{"duplicate id", []string{"li_1", " li_1"}, []string{"Fiction"}, nil, "item 2 (li_1): is listed twice"},
 		{"no values", []string{"li_1"}, nil, ErrNoValues, "no values given"},
 		{"empty value", []string{"li_1"}, []string{" "}, nil, "value 1 is empty"},
-		{"case-duplicate values", []string{"li_1"}, []string{"Fiction", "fiction"}, nil,
-			`value 2 differs only in case from value 1 ("Fiction")`},
+		{"a repeated value", []string{"li_1"}, []string{"Fiction", "Fiction"}, nil,
+			`value 2 repeats value 1 ("Fiction")`},
 	}
 	for _, w := range listWrites {
 		t.Run(w.name, func(t *testing.T) {

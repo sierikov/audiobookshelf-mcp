@@ -204,7 +204,7 @@ func removeGenres(svc MetadataService) ServerTool {
 	return listWrite{
 		name:        "remove_genres",
 		title:       "Remove genres",
-		description: `Remove genres from one or more books (up to 100). Matching is exact, ignoring surrounding spaces; books without the genre are left unchanged. Show the user the books and the genres and get their confirmation before calling. For a rename, add the new name with add_genres first. Any genre can be removed, including ones add_genres would refuse. Each changed book lists the genres it lost in removed; to undo, call add_genres with exactly those genres on that book (books with the same removed genres can share one call); a genre add_genres refuses can't be added back.`,
+		description: `Remove genres from one or more books (up to 100). Matching is exact, ignoring surrounding spaces, so case variants such as Sci-Fi and sci-fi can go in one call; books without the genre are left unchanged. Show the user the books and the genres and get their confirmation before calling. For a rename, add the new name with add_genres first. Any genre can be removed, including ones add_genres would refuse. Each changed book lists the genres it lost in removed; to undo, call add_genres with exactly those genres on that book (books with the same removed genres can share one call); a genre add_genres refuses can't be added back.`,
 		plural:      "genres",
 		errorPrefix: "failed to remove genres: ",
 		removes:     true,
@@ -230,7 +230,7 @@ func removeTags(svc MetadataService) ServerTool {
 	return listWrite{
 		name:        "remove_tags",
 		title:       "Remove tags",
-		description: `Remove tags from one or more books (up to 100). Matching is exact, ignoring surrounding spaces; books without the tag are left unchanged. Show the user the books and the tags and get their confirmation before calling. Audiobookshelf can limit what a user sees by exact tag, case included, so changing a tag can hide books from a restricted user, such as a kids account, or show books to one; ask the user whether a tag controls access before changing it. For a rename, add the new name with add_tags first. Any tag can be removed, including ones add_tags would refuse. Each changed book lists the tags it lost in removed; to undo, call add_tags with exactly those tags on that book (books with the same removed tags can share one call); a tag add_tags refuses can't be added back.`,
+		description: `Remove tags from one or more books (up to 100). Matching is exact, ignoring surrounding spaces, so case variants such as Kids and kids can go in one call; books without the tag are left unchanged. Show the user the books and the tags and get their confirmation before calling. Audiobookshelf can limit what a user sees by exact tag, case included, so changing a tag can hide books from a restricted user, such as a kids account, or show books to one; ask the user whether a tag controls access before changing it. For a rename, add the new name with add_tags first. Any tag can be removed, including ones add_tags would refuse. Each changed book lists the tags it lost in removed; to undo, call add_tags with exactly those tags on that book (books with the same removed tags can share one call); a tag add_tags refuses can't be added back.`,
 		plural:      "tags",
 		errorPrefix: "failed to remove tags: ",
 		removes:     true,

@@ -92,7 +92,7 @@ func (s *Metadata) changeLists(ctx context.Context, itemIDs, values []string, fi
 	if err != nil {
 		return ListChangeResult{}, err
 	}
-	if values, err = checkValues(values); err != nil {
+	if values, err = checkValues(values, op); err != nil {
 		return ListChangeResult{}, err
 	}
 	if op == addToList {

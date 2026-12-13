@@ -34,9 +34,11 @@ func checkItemIDs(ids []string) ([]string, error) {
 }
 
 // checkValues returns the values trimmed. It fails with [ErrNoValues] for
-// none, and a [*ValueError] for the first value that is empty or differs
-// from an earlier one only in case, which includes an exact repeat.
-func checkValues(values []string) ([]string, error) {
+// none, and a [*ValueError] for the first value that is empty or repeats an
+// earlier one. To add, a value that differs from an earlier one only in case
+// is refused too, since a book can't take both; to remove, it is allowed, so
+// one call can drop Sci-Fi and sci-fi.
+func checkValues(values []string, op listOp) ([]string, error) {
 	if len(values) == 0 {
 		return nil, ErrNoValues
 	}
@@ -47,7 +49,10 @@ func checkValues(values []string) ([]string, error) {
 			return nil, &ValueError{Position: j + 1, Reason: "is empty"}
 		}
 		for i, earlier := range out[:j] {
-			if strings.EqualFold(earlier, v) {
+			switch {
+			case earlier == v:
+				return nil, &ValueError{Position: j + 1, Reason: fmt.Sprintf("repeats value %d (%q)", i+1, earlier)}
+			case op == addToList && strings.EqualFold(earlier, v):
 				return nil, &ValueError{
 					Position: j + 1,
 					Reason:   fmt.Sprintf("differs only in case from value %d (%q)", i+1, earlier),
