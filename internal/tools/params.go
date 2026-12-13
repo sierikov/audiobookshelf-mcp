@@ -71,3 +71,12 @@ func stringsOf(raw []any) []string {
 	}
 	return out
 }
+
+// enumOf returns values as the list of values a schema allows.
+func enumOf[T ~string](values []T) []any {
+	out := make([]any, len(values))
+	for i, v := range values {
+		out[i] = string(v)
+	}
+	return out
+}

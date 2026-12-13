@@ -183,7 +183,7 @@ func searchCovers(svc CoversService) ServerTool {
 				Type: "object",
 				Properties: map[string]*jsonschema.Schema{
 					"itemId":   itemIDSchema(),
-					"provider": {Type: "string", Enum: providerEnum(), Description: "Cover source to search (default google)"},
+					"provider": {Type: "string", Enum: enumOf(service.MetadataProviders()), Description: "Cover source to search (default google)"},
 					"title":    {Type: "string", Description: "Title to search for (default: the book's title)"},
 					"author":   {Type: "string", Description: "Author to search for (default: the book's author)"},
 					"urls": {

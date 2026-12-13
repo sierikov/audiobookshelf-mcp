@@ -34,12 +34,7 @@ func itemIDSchema() *jsonschema.Schema {
 }
 
 func regionSchema() *jsonschema.Schema {
-	regions := service.AudibleRegions()
-	enum := make([]any, 0, len(regions))
-	for _, r := range regions {
-		enum = append(enum, r)
-	}
-	return &jsonschema.Schema{Type: "string", Enum: enum, Description: "Audible store region (default us)"}
+	return &jsonschema.Schema{Type: "string", Enum: enumOf(service.AudibleRegions()), Description: "Audible store region (default us)"}
 }
 
 type chapterOutput struct {

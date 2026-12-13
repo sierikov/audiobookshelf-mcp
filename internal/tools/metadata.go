@@ -221,10 +221,6 @@ func parseFindArgs(args map[string]any) (findArgs, error) {
 }
 
 func findItems(svc MetadataService) ServerTool {
-	missing := make([]any, 0, len(service.MissingFields()))
-	for _, f := range service.MissingFields() {
-		missing = append(missing, string(f))
-	}
 	return ServerTool{
 		Toolset: metaMetadata,
 		Tool: mcp.Tool{
@@ -239,7 +235,7 @@ func findItems(svc MetadataService) ServerTool {
 					"genre":     {Type: "string", Description: "Only books with this genre"},
 					"tag":       {Type: "string", Description: "Only books with this tag"},
 					"language":  {Type: "string", Description: "Only books in this language"},
-					"missing":   {Type: "string", Enum: missing, Description: "Only books that lack this field"},
+					"missing":   {Type: "string", Enum: enumOf(service.MissingFields()), Description: "Only books that lack this field"},
 					"limit":     limitSchema("Max books per page (default 50, at most 100)"),
 					"page":      pageSchema(),
 					"detail": {
@@ -326,16 +322,6 @@ func toMetadataCandidates(cs []service.MetadataCandidate) []metadataCandidateOut
 	return out
 }
 
-// providerEnum lists the metadata providers as the values a schema allows.
-func providerEnum() []any {
-	names := service.MetadataProviders()
-	providers := make([]any, len(names))
-	for i, p := range names {
-		providers[i] = p
-	}
-	return providers
-}
-
 func searchBookMetadata(svc MetadataService) ServerTool {
 	region := regionSchema()
 	region.Description = "Audible store region, for the audible provider only (default us)"
@@ -350,7 +336,7 @@ func searchBookMetadata(svc MetadataService) ServerTool {
 				Type: "object",
 				Properties: map[string]*jsonschema.Schema{
 					"itemId":   itemIDSchema(),
-					"provider": {Type: "string", Enum: providerEnum(), Description: "Metadata source to search"},
+					"provider": {Type: "string", Enum: enumOf(service.MetadataProviders()), Description: "Metadata source to search"},
 					"region":   region,
 					"title":    {Type: "string", Description: "Title to search for (default: the book's title)"},
 					"author":   {Type: "string", Description: "Author to search for (default: the book's author)"},
