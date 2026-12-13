@@ -15,6 +15,9 @@ const (
 
 // Page selects one page of a paginated list. Page numbers start at 0.
 type Page struct {
+	// Limit is the most entries on a page. Audiobookshelf reads 0 as no
+	// limit and returns every entry on page 0, which is how a whole library
+	// is read in one call.
 	Limit int
 	Page  int
 }
