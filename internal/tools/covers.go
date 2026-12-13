@@ -203,16 +203,16 @@ func searchCovers(svc CoversService) ServerTool {
 				return errResult(err.Error())
 			}
 			provider, _ := OptionalParam[string](args, "provider")
-			strs := optionalStrings(args, "title", "author")
+			title, author := stringArg(args, "title"), stringArg(args, "author")
 
 			var res service.CoverSearch
 			if urls, ok := OptionalParam[[]any](args, "urls"); ok {
-				if provider != "" || strs[0] != "" || strs[1] != "" {
+				if provider != "" || title != "" || author != "" {
 					return errResult("give either urls or provider, title and author, not both")
 				}
 				res, err = svc.Show(ctx, itemID, stringsOf(urls))
 			} else {
-				res, err = svc.Find(ctx, itemID, cmp.Or(provider, defaultCoverProvider), strs[0], strs[1])
+				res, err = svc.Find(ctx, itemID, cmp.Or(provider, defaultCoverProvider), title, author)
 			}
 			if err != nil {
 				return failure(ctx, "cover search failed: ", err)
@@ -262,8 +262,7 @@ func setCover(svc CoversService, art CoverArtService) ServerTool {
 			}
 			// The schema lets either through, so exactly one is checked here; an
 			// empty string is no more a value than a missing one.
-			strs := optionalStrings(args, "url", "imageId")
-			coverURL, imageID := strs[0], strs[1]
+			coverURL, imageID := stringArg(args, "url"), stringArg(args, "imageId")
 			switch {
 			case coverURL == "" && imageID == "":
 				return errResult("give one of url and imageId")
@@ -362,14 +361,14 @@ func getCoverPrompt(svc CoversService) ServerTool {
 			if err != nil {
 				return errResult(err.Error())
 			}
-			strs := optionalStrings(args, "style", "premise", "instructions", "title")
 			titleText, ok := OptionalParam[bool](args, "titleText")
 			if !ok {
 				titleText = true // the default, which the schema says
 			}
 
 			res, err := svc.Prompt(ctx, service.PromptRequest{
-				ItemID: itemID, Style: strs[0], Premise: strs[1], Instructions: strs[2], Title: strs[3], TitleText: titleText,
+				ItemID: itemID, Style: stringArg(args, "style"), Premise: stringArg(args, "premise"),
+				Instructions: stringArg(args, "instructions"), Title: stringArg(args, "title"), TitleText: titleText,
 			})
 			if err != nil {
 				return failure(ctx, getCoverPromptFailure, err)

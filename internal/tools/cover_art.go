@@ -242,10 +242,11 @@ func generateCovers(art CoverArtService) ServerTool {
 			covers := make([]service.NewCoverRequest, 0, len(raw))
 			for _, entry := range raw {
 				obj, _ := entry.(map[string]any)
-				strs := optionalStrings(obj, "itemId", "style", "premise", "title")
-				covers = append(covers, service.NewCoverRequest{ItemID: strs[0], Style: strs[1], Premise: strs[2], Title: strs[3]})
+				covers = append(covers, service.NewCoverRequest{
+					ItemID: stringArg(obj, "itemId"), Style: stringArg(obj, "style"),
+					Premise: stringArg(obj, "premise"), Title: stringArg(obj, "title"),
+				})
 			}
-			refs := optionalStrings(args, "referenceImageId", "referenceItemId")
 			model, _ := OptionalParam[string](args, "model")
 			titleText, ok := OptionalParam[bool](args, "titleText")
 			if !ok {
@@ -254,7 +255,7 @@ func generateCovers(art CoverArtService) ServerTool {
 
 			res, err := art.Generate(ctx, service.GenerateRequest{
 				Covers: covers, Model: service.CoverModel(model), TitleText: titleText,
-				ReferenceImageID: refs[0], ReferenceItemID: refs[1],
+				ReferenceImageID: stringArg(args, "referenceImageId"), ReferenceItemID: stringArg(args, "referenceItemId"),
 			})
 			if err != nil {
 				return failure(ctx, generateCoversFailure, err)

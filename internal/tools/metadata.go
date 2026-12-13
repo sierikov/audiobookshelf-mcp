@@ -81,15 +81,11 @@ func preview(s string, n int) (head string, runes int) {
 	return string(r[:n]), len(r)
 }
 
-// optionalStrings reads the named optional string parameters, in order.
-// A missing parameter is "".
-func optionalStrings(args map[string]any, names ...string) []string {
-	out := make([]string, 0, len(names))
-	for _, name := range names {
-		v, _ := OptionalParam[string](args, name)
-		out = append(out, v)
-	}
-	return out
+// stringArg returns the named optional string parameter, or "" when it is
+// left out.
+func stringArg(args map[string]any, name string) string {
+	v, _ := OptionalParam[string](args, name)
+	return v
 }
 
 type valueCountOutput struct {
@@ -212,13 +208,15 @@ func parseFindArgs(args map[string]any) (findArgs, error) {
 	if err != nil {
 		return findArgs{}, err
 	}
-	strs := optionalStrings(args, "genre", "tag", "language", "missing")
 	detail, _ := OptionalParam[string](args, "detail")
 	return findArgs{
 		libraryID: libraryID,
-		filter:    service.ItemFilter{Genre: strs[0], Tag: strs[1], Language: strs[2], Missing: service.MissingField(strs[3])},
-		page:      pageParams(args, defaultFindLimit),
-		full:      detail == detailFull,
+		filter: service.ItemFilter{
+			Genre: stringArg(args, "genre"), Tag: stringArg(args, "tag"), Language: stringArg(args, "language"),
+			Missing: service.MissingField(stringArg(args, "missing")),
+		},
+		page: pageParams(args, defaultFindLimit),
+		full: detail == detailFull,
 	}, nil
 }
 
@@ -370,9 +368,8 @@ func searchBookMetadata(svc MetadataService) ServerTool {
 			if err != nil {
 				return errResult(err.Error())
 			}
-			strs := optionalStrings(args, "region", "title", "author")
 
-			res, err := svc.SearchBooks(ctx, itemID, provider, strs[0], strs[1], strs[2])
+			res, err := svc.SearchBooks(ctx, itemID, provider, stringArg(args, "region"), stringArg(args, "title"), stringArg(args, "author"))
 			if err != nil {
 				return failure(ctx, "metadata search failed: ", err)
 			}
