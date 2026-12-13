@@ -5,7 +5,7 @@
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Remove genres from one or more books (up to 100). Matching is exact, ignoring surrounding spaces, so case variants such as Sci-Fi and sci-fi can go in one call; books without the genre are left unchanged. Show the user the books and the genres and get their confirmation before calling. For a rename, add the new name with add_genres first. Any genre can be removed, including ones add_genres would refuse. Each changed book lists the genres it lost in removed; to undo, call add_genres with exactly those genres on that book (books with the same removed genres can share one call); a genre add_genres refuses can't be added back.",
+  "description": "Remove genres from one or more books (up to 100). Matching is exact, ignoring surrounding spaces, so case variants such as Sci-Fi and sci-fi can go in one call; books without the genre are left unchanged. Show the user the books and the genres and get their confirmation before calling. For a rename, add the new name with add_genres first. Any genre can be removed, including ones add_genres would refuse. Each changed book lists the genres it lost in removed, and unchanged gives the ids of the books left as they were; to undo, call add_genres with exactly those genres on that book (books with the same removed genres can share one call); a genre add_genres refuses can't be added back.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {

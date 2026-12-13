@@ -13,7 +13,7 @@ import (
 )
 
 // addedChanges is an add result with one changed and one unchanged book; the
-// unchanged one has nil lists, which show as [].
+// unchanged one shows by id only.
 func addedChanges() service.ListChangeResult {
 	return service.ListChangeResult{
 		Changed: 1,
@@ -27,13 +27,13 @@ func addedChanges() service.ListChangeResult {
 const addedChangesJSON = `{
 	"changed":1,
 	"items":[
-		{"itemId":"li_1","title":"Dune","previous":["Fantasy"],"now":["Fantasy","Science Fiction"],"added":["Science Fiction"]},
-		{"itemId":"li_2","title":"Emma","previous":[],"now":[],"added":[]}
-	]
+		{"itemId":"li_1","title":"Dune","previous":["Fantasy"],"now":["Fantasy","Science Fiction"],"added":["Science Fiction"]}
+	],
+	"unchanged":["li_2"]
 }`
 
 // removedChanges is a remove result with one changed and one unchanged book;
-// the unchanged one has nil lists, which show as [].
+// the unchanged one shows by id only.
 func removedChanges() service.ListChangeResult {
 	return service.ListChangeResult{
 		Changed: 1,
@@ -47,9 +47,9 @@ func removedChanges() service.ListChangeResult {
 const removedChangesJSON = `{
 	"changed":1,
 	"items":[
-		{"itemId":"li_1","title":"Dune","previous":["Fantasy","Science Fiction"],"now":["Science Fiction"],"removed":["Fantasy"]},
-		{"itemId":"li_2","title":"Emma","previous":[],"now":[],"removed":[]}
-	]
+		{"itemId":"li_1","title":"Dune","previous":["Fantasy","Science Fiction"],"now":["Science Fiction"],"removed":["Fantasy"]}
+	],
+	"unchanged":["li_2"]
 }`
 
 func TestAddGenres(t *testing.T) {
@@ -61,6 +61,18 @@ func TestAddGenres(t *testing.T) {
 	})
 
 	assertJSON(t, addedChangesJSON, result)
+}
+
+// TestAddGenres_NothingChanged: items is still a list when no book changed.
+func TestAddGenres_NothingChanged(t *testing.T) {
+	svc := NewMockMetadataService(t)
+	svc.EXPECT().AddGenres(mock.Anything, []string{"li_1"}, []string{"Fantasy"}).Return(service.ListChangeResult{
+		Items: []service.ListChange{{ItemID: "li_1", Title: "Dune", Previous: []string{"Fantasy"}, Now: []string{"Fantasy"}}},
+	}, nil)
+
+	result := call(t, MetadataTools(svc), "add_genres", map[string]any{"itemIds": []any{"li_1"}, "genres": []any{"Fantasy"}})
+
+	assertJSON(t, `{"changed":0,"items":[],"unchanged":["li_1"]}`, result)
 }
 
 func TestAddGenres_Error(t *testing.T) {

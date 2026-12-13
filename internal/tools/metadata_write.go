@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/google/jsonschema-go/jsonschema"
@@ -96,16 +97,24 @@ type listChangeOutput struct {
 	Removed  []string `json:"removed,omitzero"`
 }
 
+// listChangeResultOutput is a list tool's result: the books whose list
+// changed in full, and the ids of the rest, left out when there are none.
 type listChangeResultOutput struct {
-	Changed int                `json:"changed"`
-	Items   []listChangeOutput `json:"items"`
+	Changed   int                `json:"changed"`
+	Items     []listChangeOutput `json:"items"`
+	Unchanged []string           `json:"unchanged,omitempty"`
 }
 
-// toListChanges maps a list tool's books, listing each book's values under
-// removed if removes is set and under added otherwise.
-func toListChanges(items []service.ListChange, removes bool) []listChangeOutput {
-	out := make([]listChangeOutput, 0, len(items))
-	for _, it := range items {
+// toListResult maps a list tool's books: each changed book with its values
+// under removed if removes is set and under added otherwise, and each
+// unchanged book by id.
+func toListResult(res service.ListChangeResult, removes bool) listChangeResultOutput {
+	out := listChangeResultOutput{Changed: res.Changed, Items: make([]listChangeOutput, 0, res.Changed)}
+	for _, it := range res.Items {
+		if slices.Equal(it.Previous, it.Now) {
+			out.Unchanged = append(out.Unchanged, it.ItemID)
+			continue
+		}
 		o := listChangeOutput{
 			ItemID:   it.ItemID,
 			Title:    it.Title,
@@ -117,7 +126,7 @@ func toListChanges(items []service.ListChange, removes bool) []listChangeOutput 
 		} else {
 			o.Added = nonNil(it.Values)
 		}
-		out = append(out, o)
+		out.Items = append(out.Items, o)
 	}
 	return out
 }
@@ -182,7 +191,7 @@ func (w listWrite) tool(svc MetadataService) ServerTool {
 				return writeFailure(ctx, w.errorPrefix, err, toListPrevious(res.Items))
 			}
 
-			return marshalledResult(listChangeResultOutput{Changed: res.Changed, Items: toListChanges(res.Items, w.removes)})
+			return marshalledResult(toListResult(res, w.removes))
 		},
 	}
 }
@@ -191,7 +200,7 @@ func addGenres(svc MetadataService) ServerTool {
 	return listWrite{
 		name:        "add_genres",
 		title:       "Add genres",
-		description: `Add genres to one or more books (up to 100). Genres are plain text, at most 64 characters each; markup (< or >), control and invisible characters are refused. Genres a book already has are skipped; a genre it has in another case is an error. Show the user the books and the genres and get their confirmation before calling. To rename a genre, call add_genres with the new name first, then remove_genres with the old one, so no book is left without it; only for a change of case (fiction → Fiction), remove first, because adding a case variant is an error. Each changed book lists the genres it gained in added; to undo, call remove_genres with exactly those genres on that book (books with the same added genres can share one call).`,
+		description: `Add genres to one or more books (up to 100). Genres are plain text, at most 64 characters each; markup (< or >), control and invisible characters are refused. Genres a book already has are skipped; a genre it has in another case is an error. Show the user the books and the genres and get their confirmation before calling. To rename a genre, call add_genres with the new name first, then remove_genres with the old one, so no book is left without it; only for a change of case (fiction → Fiction), remove first, because adding a case variant is an error. Each changed book lists the genres it gained in added, and unchanged gives the ids of the books left as they were; to undo, call remove_genres with exactly those genres on that book (books with the same added genres can share one call).`,
 		plural:      "genres",
 		errorPrefix: "failed to add genres: ",
 		maxLength:   service.MaxValueLength,
@@ -204,7 +213,7 @@ func removeGenres(svc MetadataService) ServerTool {
 	return listWrite{
 		name:        "remove_genres",
 		title:       "Remove genres",
-		description: `Remove genres from one or more books (up to 100). Matching is exact, ignoring surrounding spaces, so case variants such as Sci-Fi and sci-fi can go in one call; books without the genre are left unchanged. Show the user the books and the genres and get their confirmation before calling. For a rename, add the new name with add_genres first. Any genre can be removed, including ones add_genres would refuse. Each changed book lists the genres it lost in removed; to undo, call add_genres with exactly those genres on that book (books with the same removed genres can share one call); a genre add_genres refuses can't be added back.`,
+		description: `Remove genres from one or more books (up to 100). Matching is exact, ignoring surrounding spaces, so case variants such as Sci-Fi and sci-fi can go in one call; books without the genre are left unchanged. Show the user the books and the genres and get their confirmation before calling. For a rename, add the new name with add_genres first. Any genre can be removed, including ones add_genres would refuse. Each changed book lists the genres it lost in removed, and unchanged gives the ids of the books left as they were; to undo, call add_genres with exactly those genres on that book (books with the same removed genres can share one call); a genre add_genres refuses can't be added back.`,
 		plural:      "genres",
 		errorPrefix: "failed to remove genres: ",
 		removes:     true,
@@ -217,7 +226,7 @@ func addTags(svc MetadataService) ServerTool {
 	return listWrite{
 		name:        "add_tags",
 		title:       "Add tags",
-		description: `Add tags to one or more books (up to 100). Tags are plain text, at most 64 characters each; markup (< or >), control and invisible characters are refused. Tags a book already has are skipped; a tag it has in another case is an error. Show the user the books and the tags and get their confirmation before calling. Audiobookshelf can limit what a user sees by exact tag, case included, so changing a tag can hide books from a restricted user, such as a kids account, or show books to one; ask the user whether a tag controls access before changing it. To rename a tag, call add_tags with the new name first, then remove_tags with the old one, so no book is left without it; only for a change of case (fiction → Fiction), remove first, because adding a case variant is an error. Each changed book lists the tags it gained in added; to undo, call remove_tags with exactly those tags on that book (books with the same added tags can share one call).`,
+		description: `Add tags to one or more books (up to 100). Tags are plain text, at most 64 characters each; markup (< or >), control and invisible characters are refused. Tags a book already has are skipped; a tag it has in another case is an error. Show the user the books and the tags and get their confirmation before calling. Audiobookshelf can limit what a user sees by exact tag, case included, so changing a tag can hide books from a restricted user, such as a kids account, or show books to one; ask the user whether a tag controls access before changing it. To rename a tag, call add_tags with the new name first, then remove_tags with the old one, so no book is left without it; only for a change of case (fiction → Fiction), remove first, because adding a case variant is an error. Each changed book lists the tags it gained in added, and unchanged gives the ids of the books left as they were; to undo, call remove_tags with exactly those tags on that book (books with the same added tags can share one call).`,
 		plural:      "tags",
 		errorPrefix: "failed to add tags: ",
 		maxLength:   service.MaxValueLength,
@@ -230,7 +239,7 @@ func removeTags(svc MetadataService) ServerTool {
 	return listWrite{
 		name:        "remove_tags",
 		title:       "Remove tags",
-		description: `Remove tags from one or more books (up to 100). Matching is exact, ignoring surrounding spaces, so case variants such as Kids and kids can go in one call; books without the tag are left unchanged. Show the user the books and the tags and get their confirmation before calling. Audiobookshelf can limit what a user sees by exact tag, case included, so changing a tag can hide books from a restricted user, such as a kids account, or show books to one; ask the user whether a tag controls access before changing it. For a rename, add the new name with add_tags first. Any tag can be removed, including ones add_tags would refuse. Each changed book lists the tags it lost in removed; to undo, call add_tags with exactly those tags on that book (books with the same removed tags can share one call); a tag add_tags refuses can't be added back.`,
+		description: `Remove tags from one or more books (up to 100). Matching is exact, ignoring surrounding spaces, so case variants such as Kids and kids can go in one call; books without the tag are left unchanged. Show the user the books and the tags and get their confirmation before calling. Audiobookshelf can limit what a user sees by exact tag, case included, so changing a tag can hide books from a restricted user, such as a kids account, or show books to one; ask the user whether a tag controls access before changing it. For a rename, add the new name with add_tags first. Any tag can be removed, including ones add_tags would refuse. Each changed book lists the tags it lost in removed, and unchanged gives the ids of the books left as they were; to undo, call add_tags with exactly those tags on that book (books with the same removed tags can share one call); a tag add_tags refuses can't be added back.`,
 		plural:      "tags",
 		errorPrefix: "failed to remove tags: ",
 		removes:     true,
