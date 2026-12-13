@@ -63,8 +63,8 @@ func TestChapters_Get_PodcastIsNotABook(t *testing.T) {
 
 	_, err := NewChapters(api).Get(t.Context(), "pod-1")
 
-	require.ErrorIs(t, err, ErrNotABook)
-	assert.EqualError(t, err, "item pod-1 is a podcast: only books have chapters")
+	require.ErrorIs(t, err, ErrBooksOnly)
+	assert.EqualError(t, err, "item pod-1 is a podcast: this works on books only")
 }
 
 func TestChapters_Get_ReturnsAPIErrorUnchanged(t *testing.T) {
@@ -137,7 +137,7 @@ func TestChapters_SearchAudible_PodcastIsNotABook(t *testing.T) {
 
 	_, err := NewChapters(api).SearchAudible(t.Context(), "pod-1", "us", "", "")
 
-	require.ErrorIs(t, err, ErrNotABook)
+	require.ErrorIs(t, err, ErrBooksOnly)
 }
 
 func TestChapters_AudibleChapters(t *testing.T) {
@@ -250,7 +250,7 @@ func TestChapters_Set_PodcastIsNotABook(t *testing.T) {
 
 	_, err := NewChapters(api).Set(t.Context(), "pod-1", []ChapterInput{{Start: 0, Title: "Opening"}})
 
-	require.ErrorIs(t, err, ErrNotABook)
+	require.ErrorIs(t, err, ErrBooksOnly)
 }
 
 func TestChapters_Set_SaveErrorReturnedUnchanged(t *testing.T) {

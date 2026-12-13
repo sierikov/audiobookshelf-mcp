@@ -99,7 +99,6 @@ func AudibleRegions() []string {
 // Errors returned by the Chapters service. They are wrapped with details, so
 // match them with [errors.Is].
 var (
-	ErrNotABook      = errors.New("only books have chapters")
 	ErrNoAudio       = errors.New("the book has no audio files")
 	ErrNoChapters    = errors.New("the book has no chapters to rename")
 	ErrTitleCount    = errors.New("need one title per chapter")

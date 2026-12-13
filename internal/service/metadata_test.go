@@ -57,7 +57,7 @@ func TestMetadata_Overview_PodcastLibraryRejected(t *testing.T) {
 	_, err := NewMetadata(api).Overview(t.Context(), "lib_p")
 
 	require.ErrorIs(t, err, ErrBooksOnly)
-	assert.Contains(t, err.Error(), "pod_1")
+	require.EqualError(t, err, "item pod_1 is a podcast: this works on books only")
 }
 
 func TestMetadata_Overview_UndecodableBook(t *testing.T) {

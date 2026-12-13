@@ -38,7 +38,7 @@ func NewChapters(api ChaptersAPI) *Chapters {
 }
 
 // Get returns a book's chapters and audio files. Only books have chapters;
-// any other item is an [ErrNotABook] error.
+// any other item is an [ErrBooksOnly] error.
 func (s *Chapters) Get(ctx context.Context, itemID string) (BookChapters, error) {
 	b, err := s.book(ctx, itemID)
 	if err != nil {
@@ -170,20 +170,13 @@ func titlesOf(cs []abs.Chapter) []string {
 	return out
 }
 
-// book fetches an item and decodes it as a book.
+// book fetches an item and decodes it as a book ([asBook]).
 func (s *Chapters) book(ctx context.Context, itemID string) (*abs.BookMedia, error) {
 	li, err := s.api.Item(ctx, itemID)
 	if err != nil {
 		return nil, notFound(err, KindItem, itemID)
 	}
-	if li.MediaType != abs.MediaTypeBook {
-		return nil, fmt.Errorf("item %s is a %s: %w", itemID, li.MediaType, ErrNotABook)
-	}
-	b, err := li.AsBook()
-	if err != nil {
-		return nil, &MediaError{ItemID: li.ID, MediaType: li.MediaType, Err: err}
-	}
-	return b, nil
+	return asBook(li)
 }
 
 // writableBook fetches a book whose chapters can be saved: Audiobookshelf

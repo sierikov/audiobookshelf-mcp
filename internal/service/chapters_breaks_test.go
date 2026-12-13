@@ -792,7 +792,7 @@ func TestDetectBreaks_NeedsAudio(t *testing.T) {
 	_, err := svc.DetectBreaks(t.Context(), BreaksRequest{ItemID: "item-1", MinPause: DefaultMinPause})
 	require.ErrorIs(t, err, ErrNoAudio)
 	_, err = svc.DetectBreaks(t.Context(), BreaksRequest{ItemID: "pod-1", MinPause: DefaultMinPause})
-	require.ErrorIs(t, err, ErrNotABook)
+	require.ErrorIs(t, err, ErrBooksOnly)
 }
 
 func TestDetectBreaks_FFmpegFailureGivesItsLastLineWithoutTheURL(t *testing.T) {

@@ -205,7 +205,7 @@ const (
 // Errors returned by the Metadata service. They are wrapped with details, so
 // match them with [errors.Is].
 var (
-	ErrBooksOnly           = errors.New("the metadata tools work on books only")
+	ErrBooksOnly           = errors.New("this works on books only")
 	ErrUnknownItems        = errors.New("unknown item ids")
 	ErrUnknownProvider     = errors.New("unknown metadata provider")
 	ErrRegionNotAudible    = errors.New("region applies to the audible provider only")
