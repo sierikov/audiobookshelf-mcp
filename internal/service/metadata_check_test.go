@@ -95,6 +95,11 @@ func TestCheckValues(t *testing.T) {
 		assert.Equal(t, 2, ve.Position)
 		assert.Equal(t, `value 2 differs only in case from value 1 ("Fiction")`, err.Error())
 	})
+	t.Run("case variants to add, in Cyrillic", func(t *testing.T) {
+		_, err := checkValues([]string{"Фантастика", "фантастика"}, addToList)
+
+		assert.EqualError(t, err, `value 2 differs only in case from value 1 ("Фантастика")`)
+	})
 	// A book can hold Sci-Fi and sci-fi both, and one call removes them.
 	t.Run("case variants to remove", func(t *testing.T) {
 		got, err := checkValues([]string{"Sci-Fi", " sci-fi"}, removeFromList)

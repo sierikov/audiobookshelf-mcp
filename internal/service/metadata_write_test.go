@@ -140,6 +140,13 @@ func TestMetadata_AddGenres_CaseConflict(t *testing.T) {
 			genres: []string{"Fiction"},
 			want:   `item 1 (li_1, "Solaris"): already has "fiction "; remove it before adding "Fiction"`,
 		},
+		{
+			name:   "in Cyrillic",
+			ids:    []string{"li_1"},
+			books:  []abs.LibraryItem{listBook("li_1", "Солярис", []string{"фантастика"}, nil)},
+			genres: []string{"Фантастика"},
+			want:   `item 1 (li_1, "Солярис"): already has "фантастика"; remove it before adding "Фантастика"`,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

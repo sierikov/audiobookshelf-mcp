@@ -1,7 +1,6 @@
 package service
 
 import (
-	"context"
 	"testing"
 	"time"
 
@@ -23,7 +22,7 @@ func TestPlayback_Stats(t *testing.T) {
 		},
 	}, nil)
 
-	stats, err := NewPlayback(api).Stats(context.Background())
+	stats, err := NewPlayback(api).Stats(t.Context())
 
 	require.NoError(t, err)
 	assert.Equal(t, Stats{
@@ -40,7 +39,7 @@ func TestPlayback_Stats_EmptyStatsHaveNoBreakdown(t *testing.T) {
 	api := NewMockPlaybackAPI(t)
 	api.EXPECT().ListeningStats(mock.Anything).Return(abs.ListeningStats{}, nil)
 
-	stats, err := NewPlayback(api).Stats(context.Background())
+	stats, err := NewPlayback(api).Stats(t.Context())
 
 	require.NoError(t, err)
 	assert.Nil(t, stats.DayOfWeek)
@@ -51,7 +50,7 @@ func TestPlayback_Stats_ReturnsAPIErrorUnchanged(t *testing.T) {
 	api := NewMockPlaybackAPI(t)
 	api.EXPECT().ListeningStats(mock.Anything).Return(abs.ListeningStats{}, errAPI)
 
-	_, err := NewPlayback(api).Stats(context.Background())
+	_, err := NewPlayback(api).Stats(t.Context())
 
 	require.Equal(t, errAPI, err)
 }
@@ -66,7 +65,7 @@ func TestPlayback_Sessions(t *testing.T) {
 		Total: 9,
 	}, nil)
 
-	page, err := NewPlayback(api).Sessions(context.Background(), 25)
+	page, err := NewPlayback(api).Sessions(t.Context(), 25)
 
 	require.NoError(t, err)
 	assert.Equal(t, SessionsPage{
@@ -82,7 +81,7 @@ func TestPlayback_Sessions_ReturnsAPIErrorUnchanged(t *testing.T) {
 	api := NewMockPlaybackAPI(t)
 	api.EXPECT().ListeningSessions(mock.Anything, 25).Return(abs.SessionsPage{}, errAPI)
 
-	_, err := NewPlayback(api).Sessions(context.Background(), 25)
+	_, err := NewPlayback(api).Sessions(t.Context(), 25)
 
 	require.Equal(t, errAPI, err)
 }
@@ -94,7 +93,7 @@ func TestPlayback_Progress(t *testing.T) {
 		LastUpdate: 1668586015691, StartedAt: 1668120083771,
 	}, nil)
 
-	prog, err := NewPlayback(api).Progress(context.Background(), "item-1", "ep-1")
+	prog, err := NewPlayback(api).Progress(t.Context(), "item-1", "ep-1")
 
 	require.NoError(t, err)
 	assert.Equal(t, Progress{
@@ -112,7 +111,7 @@ func TestPlayback_Progress_UnknownTimestampsAreZero(t *testing.T) {
 	api := NewMockPlaybackAPI(t)
 	api.EXPECT().Progress(mock.Anything, "item-1", "").Return(abs.MediaProgress{}, nil)
 
-	prog, err := NewPlayback(api).Progress(context.Background(), "item-1", "")
+	prog, err := NewPlayback(api).Progress(t.Context(), "item-1", "")
 
 	require.NoError(t, err)
 	assert.True(t, prog.LastUpdate.IsZero())
@@ -123,7 +122,7 @@ func TestPlayback_Progress_ReturnsAPIErrorUnchanged(t *testing.T) {
 	api := NewMockPlaybackAPI(t)
 	api.EXPECT().Progress(mock.Anything, "item-1", "").Return(abs.MediaProgress{}, errAPI)
 
-	_, err := NewPlayback(api).Progress(context.Background(), "item-1", "")
+	_, err := NewPlayback(api).Progress(t.Context(), "item-1", "")
 
 	require.Equal(t, errAPI, err)
 }

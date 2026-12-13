@@ -1,7 +1,6 @@
 package tools
 
 import (
-	"context"
 	"errors"
 	"testing"
 
@@ -27,7 +26,7 @@ func call(t *testing.T, tools []ServerTool, name string, args map[string]any) *m
 	t.Helper()
 	tool := findTool(tools, name)
 	require.NotNil(t, tool, "tool %q not found", name)
-	result, err := tool.Handler(context.Background(), &mcp.CallToolRequest{}, args)
+	result, err := tool.Handler(t.Context(), &mcp.CallToolRequest{}, args)
 	require.NoError(t, err)
 	return result
 }

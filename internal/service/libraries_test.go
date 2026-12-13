@@ -1,7 +1,6 @@
 package service
 
 import (
-	"context"
 	"testing"
 	"time"
 
@@ -19,7 +18,7 @@ func TestLibraries_List(t *testing.T) {
 		{ID: "lib-2", Name: "Podcasts", MediaType: "podcast", DisplayOrder: 2},
 	}, nil)
 
-	libs, err := NewLibraries(api).List(context.Background())
+	libs, err := NewLibraries(api).List(t.Context())
 
 	require.NoError(t, err)
 	assert.Equal(t, []Library{
@@ -32,7 +31,7 @@ func TestLibraries_List_ReturnsAPIErrorUnchanged(t *testing.T) {
 	api := NewMockLibrariesAPI(t)
 	api.EXPECT().Libraries(mock.Anything).Return(nil, errAPI)
 
-	_, err := NewLibraries(api).List(context.Background())
+	_, err := NewLibraries(api).List(t.Context())
 
 	require.Equal(t, errAPI, err)
 }
@@ -46,7 +45,7 @@ func TestLibraries_Search_OrdersBooksPodcastsAuthorsSeries(t *testing.T) {
 		Book:    []abs.SearchBookHit{{LibraryItem: bookItem("item-1", "Dune", "Frank Herbert", 3600)}},
 	}, nil)
 
-	hits, err := NewLibraries(api).Search(context.Background(), "lib-1", "dune", 10)
+	hits, err := NewLibraries(api).Search(t.Context(), "lib-1", "dune", 10)
 
 	require.NoError(t, err)
 	assert.Equal(t, []SearchHit{
@@ -67,7 +66,7 @@ func TestLibraries_Search_SkipsHitsOfTheWrongOrBrokenMediaType(t *testing.T) {
 		Podcast: []abs.SearchPodcastHit{{LibraryItem: bookItem("item-2", "Not a podcast", "", 1)}},
 	}, nil)
 
-	hits, err := NewLibraries(api).Search(context.Background(), "lib-1", "x", 5)
+	hits, err := NewLibraries(api).Search(t.Context(), "lib-1", "x", 5)
 
 	require.NoError(t, err)
 	assert.Empty(t, hits)
@@ -77,7 +76,7 @@ func TestLibraries_Search_ReturnsAPIErrorUnchanged(t *testing.T) {
 	api := NewMockLibrariesAPI(t)
 	api.EXPECT().SearchLibrary(mock.Anything, "lib-1", "x", 5).Return(abs.SearchResults{}, errAPI)
 
-	_, err := NewLibraries(api).Search(context.Background(), "lib-1", "x", 5)
+	_, err := NewLibraries(api).Search(t.Context(), "lib-1", "x", 5)
 
 	require.Equal(t, errAPI, err)
 }
@@ -95,7 +94,7 @@ func TestLibraries_Items(t *testing.T) {
 		Page:  3,
 	}, nil)
 
-	page, err := NewLibraries(api).Items(context.Background(), "lib-1", Page{Limit: 20, Page: 3}, "media.metadata.title")
+	page, err := NewLibraries(api).Items(t.Context(), "lib-1", Page{Limit: 20, Page: 3}, "media.metadata.title")
 
 	require.NoError(t, err)
 	assert.Equal(t, ItemsPage{
@@ -113,7 +112,7 @@ func TestLibraries_Items_ReturnsAPIErrorUnchanged(t *testing.T) {
 	api := NewMockLibrariesAPI(t)
 	api.EXPECT().LibraryItems(mock.Anything, "lib-1", abs.Page{}, "").Return(abs.ItemsPage{}, errAPI)
 
-	_, err := NewLibraries(api).Items(context.Background(), "lib-1", Page{}, "")
+	_, err := NewLibraries(api).Items(t.Context(), "lib-1", Page{}, "")
 
 	require.Equal(t, errAPI, err)
 }

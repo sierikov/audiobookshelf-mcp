@@ -1,7 +1,6 @@
 package service
 
 import (
-	"context"
 	"testing"
 	"time"
 
@@ -25,7 +24,7 @@ func TestItems_Get_Book(t *testing.T) {
 		Tags:     []string{"horror"},
 	}), nil)
 
-	detail, err := NewItems(api).Get(context.Background(), "item-1")
+	detail, err := NewItems(api).Get(t.Context(), "item-1")
 
 	require.NoError(t, err)
 	assert.Equal(t, ItemDetail{
@@ -60,7 +59,7 @@ func TestItems_Get_BookLists(t *testing.T) {
 		Duration: 36000,
 	}), nil)
 
-	detail, err := NewItems(api).Get(context.Background(), "item-1")
+	detail, err := NewItems(api).Get(t.Context(), "item-1")
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"Stephen King", "Richard Bachman"}, detail.Authors, "names only, in the book's order")
@@ -79,7 +78,7 @@ func TestItems_Get_Podcast(t *testing.T) {
 		Tags:        []string{"history"},
 	}), nil)
 
-	detail, err := NewItems(api).Get(context.Background(), "pod-1")
+	detail, err := NewItems(api).Get(t.Context(), "pod-1")
 
 	require.NoError(t, err)
 	assert.Equal(t, ItemDetail{
@@ -96,7 +95,7 @@ func TestItems_Get_ReturnsAPIErrorUnchanged(t *testing.T) {
 	api := NewMockItemsAPI(t)
 	api.EXPECT().Item(mock.Anything, "nope").Return(abs.LibraryItem{}, errAPI)
 
-	_, err := NewItems(api).Get(context.Background(), "nope")
+	_, err := NewItems(api).Get(t.Context(), "nope")
 
 	require.Equal(t, errAPI, err)
 }
@@ -105,7 +104,7 @@ func TestItems_Get_ReturnsMediaErrorForUndecodableMedia(t *testing.T) {
 	api := NewMockItemsAPI(t)
 	api.EXPECT().Item(mock.Anything, "item-1").Return(brokenItem("item-1", abs.MediaTypeBook), nil)
 
-	_, err := NewItems(api).Get(context.Background(), "item-1")
+	_, err := NewItems(api).Get(t.Context(), "item-1")
 
 	var mediaErr *MediaError
 	require.ErrorAs(t, err, &mediaErr)
@@ -124,7 +123,7 @@ func TestItems_InProgress_AttachesProgressPerItem(t *testing.T) {
 	}, nil)
 	api.EXPECT().Progress(mock.Anything, "pod-1", "").Return(abs.MediaProgress{}, errAPI)
 
-	items, err := NewItems(api).InProgress(context.Background(), 25)
+	items, err := NewItems(api).InProgress(t.Context(), 25)
 
 	require.NoError(t, err)
 	require.Len(t, items, 2)
@@ -143,7 +142,7 @@ func TestItems_InProgress_SkipsUndecodableItems(t *testing.T) {
 	api.EXPECT().ItemsInProgress(mock.Anything, 5).Return([]abs.LibraryItem{brokenItem("item-1", abs.MediaTypeBook)}, nil)
 	api.EXPECT().Progress(mock.Anything, mock.Anything, mock.Anything).Return(abs.MediaProgress{}, nil).Maybe()
 
-	items, err := NewItems(api).InProgress(context.Background(), 5)
+	items, err := NewItems(api).InProgress(t.Context(), 5)
 
 	require.NoError(t, err)
 	assert.Empty(t, items)
@@ -153,7 +152,7 @@ func TestItems_InProgress_ReturnsAPIErrorUnchanged(t *testing.T) {
 	api := NewMockItemsAPI(t)
 	api.EXPECT().ItemsInProgress(mock.Anything, 5).Return(nil, errAPI)
 
-	_, err := NewItems(api).InProgress(context.Background(), 5)
+	_, err := NewItems(api).InProgress(t.Context(), 5)
 
 	require.Equal(t, errAPI, err)
 }

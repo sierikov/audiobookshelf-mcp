@@ -1,7 +1,6 @@
 package service
 
 import (
-	"context"
 	"testing"
 	"time"
 
@@ -22,7 +21,7 @@ func TestBrowse_ListSeries_CountsBooks(t *testing.T) {
 		Total: 2,
 	}, nil)
 
-	page, err := NewBrowse(api).ListSeries(context.Background(), "lib-1", Page{Limit: 20, Page: 1})
+	page, err := NewBrowse(api).ListSeries(t.Context(), "lib-1", Page{Limit: 20, Page: 1})
 
 	require.NoError(t, err)
 	assert.Equal(t, SeriesPage{
@@ -65,7 +64,7 @@ func TestBrowse_Series_BooksInOrder(t *testing.T) {
 		numberedBook("li_d", "D", abs.SeriesRef{ID: "s1", Name: "Holly Gibney"}),
 	}, nil)
 
-	detail, err := NewBrowse(api).Series(context.Background(), "s1")
+	detail, err := NewBrowse(api).Series(t.Context(), "s1")
 
 	require.NoError(t, err)
 	assert.Equal(t, SeriesDetail{
@@ -97,7 +96,7 @@ func TestBrowse_Series_OrdersNumbersFirstThenTitles(t *testing.T) {
 		numberedBook("9", "Half", ref("0.5")),
 	}, nil)
 
-	detail, err := NewBrowse(api).Series(context.Background(), "s1")
+	detail, err := NewBrowse(api).Series(t.Context(), "s1")
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{
@@ -118,7 +117,7 @@ func TestBrowse_Series_KeepsOnlyDecodableBooks(t *testing.T) {
 		podcastItem("p1", "Not a book", "", 1),
 	}, nil)
 
-	detail, err := NewBrowse(api).Series(context.Background(), "s-1")
+	detail, err := NewBrowse(api).Series(t.Context(), "s-1")
 
 	require.NoError(t, err)
 	assert.Equal(t, SeriesDetail{
@@ -135,7 +134,7 @@ func TestBrowse_Series_SkipsPodcasts(t *testing.T) {
 		podcastItem("p1", "A podcast", "Host", 12),
 	}, nil)
 
-	detail, err := NewBrowse(api).Series(context.Background(), "s1")
+	detail, err := NewBrowse(api).Series(t.Context(), "s1")
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"A"}, seriesTitles(detail.Books))
@@ -150,7 +149,7 @@ func TestBrowse_Series_NoProgressIsEmpty(t *testing.T) {
 			api := NewMockBrowseAPI(t) // an ItemsByID call would fail the test
 			api.EXPECT().Series(mock.Anything, "s-1").Return(abs.Series{ID: "s-1", Name: "Empty", Progress: progress}, nil)
 
-			detail, err := NewBrowse(api).Series(context.Background(), "s-1")
+			detail, err := NewBrowse(api).Series(t.Context(), "s-1")
 
 			require.NoError(t, err)
 			assert.Equal(t, SeriesDetail{ID: "s-1", Name: "Empty", Books: []SeriesBook{}}, detail)
@@ -165,7 +164,7 @@ func TestBrowse_Author(t *testing.T) {
 		LibraryItems: []abs.LibraryItem{bookItem("b1", "Guards! Guards!", "Terry Pratchett", 36000)},
 	}, nil)
 
-	detail, err := NewBrowse(api).Author(context.Background(), "a-1")
+	detail, err := NewBrowse(api).Author(t.Context(), "a-1")
 
 	require.NoError(t, err)
 	assert.Equal(t, AuthorDetail{
@@ -197,7 +196,7 @@ func TestBrowse_Author_BooksCarryTheirSeries(t *testing.T) {
 		},
 	}, nil)
 
-	detail, err := NewBrowse(api).Author(context.Background(), "a-1")
+	detail, err := NewBrowse(api).Author(t.Context(), "a-1")
 
 	require.NoError(t, err)
 	assert.Equal(t, []AuthorBook{
@@ -223,7 +222,7 @@ func TestBrowse_Author_SeriesWithoutANumber(t *testing.T) {
 		}}},
 	}, nil)
 
-	detail, err := NewBrowse(api).Author(context.Background(), "a-1")
+	detail, err := NewBrowse(api).Author(t.Context(), "a-1")
 
 	require.NoError(t, err)
 	require.Len(t, detail.Books, 1)
@@ -234,7 +233,7 @@ func TestBrowse_Author_WithoutBooks(t *testing.T) {
 	api := NewMockBrowseAPI(t)
 	api.EXPECT().Author(mock.Anything, "a-1").Return(abs.Author{ID: "a-1", Name: "Nobody", LibraryItems: []abs.LibraryItem{}}, nil)
 
-	detail, err := NewBrowse(api).Author(context.Background(), "a-1")
+	detail, err := NewBrowse(api).Author(t.Context(), "a-1")
 
 	require.NoError(t, err)
 	assert.Equal(t, AuthorDetail{ID: "a-1", Name: "Nobody", Books: []AuthorBook{}}, detail)
@@ -246,7 +245,7 @@ func TestBrowse_Author_NoListOfBooksIsAnError(t *testing.T) {
 	api := NewMockBrowseAPI(t)
 	api.EXPECT().Author(mock.Anything, "a-1").Return(abs.Author{ID: "a-1", Name: "Kurt Vonnegut"}, nil)
 
-	_, err := NewBrowse(api).Author(context.Background(), "a-1")
+	_, err := NewBrowse(api).Author(t.Context(), "a-1")
 
 	require.EqualError(t, err, "author a-1: Audiobookshelf sent no list of books")
 }
@@ -261,7 +260,7 @@ func TestBrowse_Collections_CountsBooks(t *testing.T) {
 		Total: 2,
 	}, nil)
 
-	page, err := NewBrowse(api).Collections(context.Background(), "lib-1", Page{Limit: 20})
+	page, err := NewBrowse(api).Collections(t.Context(), "lib-1", Page{Limit: 20})
 
 	require.NoError(t, err)
 	assert.Equal(t, CollectionsPage{
@@ -274,7 +273,7 @@ func TestBrowse_Collections_CountsBooks(t *testing.T) {
 }
 
 func TestBrowse_ReturnsAPIErrorsUnchanged(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	api := NewMockBrowseAPI(t)
 	api.EXPECT().LibrarySeries(mock.Anything, "lib-1", abs.Page{}).Return(abs.SeriesPage{}, errAPI)
 	api.EXPECT().Series(mock.Anything, "s-1").Return(abs.Series{}, errAPI)
@@ -297,7 +296,7 @@ func TestBrowse_Series_ReturnsItemsErrorUnchanged(t *testing.T) {
 	api.EXPECT().Series(mock.Anything, "s-1").Return(abs.Series{ID: "s-1", Progress: seriesProgress("b1")}, nil)
 	api.EXPECT().ItemsByID(mock.Anything, []string{"b1"}).Return(nil, errAPI)
 
-	_, err := NewBrowse(api).Series(context.Background(), "s-1")
+	_, err := NewBrowse(api).Series(t.Context(), "s-1")
 
 	require.Equal(t, errAPI, err)
 }
