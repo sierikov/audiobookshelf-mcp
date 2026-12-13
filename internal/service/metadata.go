@@ -29,6 +29,10 @@ func NewMetadata(api MetadataAPI) *Metadata {
 // how many books lack each field. A library with anything but books is an
 // [ErrBooksOnly] error.
 func (s *Metadata) Overview(ctx context.Context, libraryID string) (MetadataOverview, error) {
+	libraryID, err := s.bookLibrary(ctx, libraryID)
+	if err != nil {
+		return MetadataOverview{}, err
+	}
 	items, err := s.books(ctx, libraryID)
 	if err != nil {
 		return MetadataOverview{}, err
@@ -78,6 +82,10 @@ func (s *Metadata) Find(ctx context.Context, libraryID string, filter ItemFilter
 	}
 	if filter.Missing != "" && !slices.Contains(MissingFields(), filter.Missing) {
 		return MetadataPage{}, fmt.Errorf("%w %q (use one of: %s)", ErrUnknownMissing, filter.Missing, joinMissing(MissingFields()))
+	}
+	libraryID, err := s.bookLibrary(ctx, libraryID)
+	if err != nil {
+		return MetadataPage{}, err
 	}
 	items, err := s.books(ctx, libraryID)
 	if err != nil {
@@ -184,6 +192,34 @@ func plainTexts(vs []string) []string {
 		}
 	}
 	return out
+}
+
+// bookLibrary returns libraryID trimmed, or, when it is empty, the id of
+// Audiobookshelf's only book library. With none it fails with
+// [ErrNoBookLibrary], and with several with [ErrLibraryNeeded], naming them.
+func (s *Metadata) bookLibrary(ctx context.Context, libraryID string) (string, error) {
+	if id := strings.TrimSpace(libraryID); id != "" {
+		return id, nil
+	}
+	libraries, err := s.api.Libraries(ctx)
+	if err != nil {
+		return "", err
+	}
+	var books []string
+	var id string
+	for _, l := range libraries {
+		if l.MediaType == abs.MediaTypeBook {
+			books = append(books, fmt.Sprintf("%q (%s)", l.Name, l.ID))
+			id = l.ID
+		}
+	}
+	switch len(books) {
+	case 0:
+		return "", ErrNoBookLibrary
+	case 1:
+		return id, nil
+	}
+	return "", fmt.Errorf("%w: there are %d book libraries: %s", ErrLibraryNeeded, len(books), strings.Join(books, ", "))
 }
 
 // books fetches every item of a library as a [MetadataItem]. An item that is

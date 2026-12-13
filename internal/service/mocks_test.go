@@ -1651,6 +1651,68 @@ func (_c *MockMetadataAPI_ItemsByID_Call) RunAndReturn(run func(ctx context.Cont
 	return _c
 }
 
+// Libraries provides a mock function for the type MockMetadataAPI
+func (_mock *MockMetadataAPI) Libraries(ctx context.Context) ([]abs.Library, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Libraries")
+	}
+
+	var r0 []abs.Library
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]abs.Library, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) []abs.Library); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]abs.Library)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockMetadataAPI_Libraries_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Libraries'
+type MockMetadataAPI_Libraries_Call struct {
+	*mock.Call
+}
+
+// Libraries is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockMetadataAPI_Expecter) Libraries(ctx interface{}) *MockMetadataAPI_Libraries_Call {
+	return &MockMetadataAPI_Libraries_Call{Call: _e.mock.On("Libraries", ctx)}
+}
+
+func (_c *MockMetadataAPI_Libraries_Call) Run(run func(ctx context.Context)) *MockMetadataAPI_Libraries_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockMetadataAPI_Libraries_Call) Return(librarys []abs.Library, err error) *MockMetadataAPI_Libraries_Call {
+	_c.Call.Return(librarys, err)
+	return _c
+}
+
+func (_c *MockMetadataAPI_Libraries_Call) RunAndReturn(run func(ctx context.Context) ([]abs.Library, error)) *MockMetadataAPI_Libraries_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // LibraryItems provides a mock function for the type MockMetadataAPI
 func (_mock *MockMetadataAPI) LibraryItems(ctx context.Context, libraryID string, page abs.Page, sort string) (abs.ItemsPage, error) {
 	ret := _mock.Called(ctx, libraryID, page, sort)

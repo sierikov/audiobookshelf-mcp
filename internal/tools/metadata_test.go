@@ -76,7 +76,7 @@ func TestMetadataTools_Annotations(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, []any{"genres", "tags", "language", "description"}, findSchema.Properties["missing"].Enum)
 	assert.Equal(t, []any{"summary", "full"}, findSchema.Properties["detail"].Enum)
-	assert.Equal(t, []string{"libraryId"}, findSchema.Required)
+	assert.Empty(t, findSchema.Required, "libraryId may be left out")
 }
 
 func TestMetadataTools_LeaveChapterRegionSchemaAlone(t *testing.T) {
@@ -119,10 +119,16 @@ func TestGetMetadataOverview(t *testing.T) {
 	}`, result)
 }
 
-func TestGetMetadataOverview_MissingLibraryID(t *testing.T) {
-	result := call(t, MetadataTools(NewMockMetadataService(t)), "get_metadata_overview", map[string]any{})
+// TestGetMetadataOverview_WithoutALibraryID: the service picks the only book
+// library, and the result names it.
+func TestGetMetadataOverview_WithoutALibraryID(t *testing.T) {
+	svc := NewMockMetadataService(t)
+	svc.EXPECT().Overview(mock.Anything, "").Return(service.MetadataOverview{LibraryID: "lib-1", Books: 2}, nil)
 
-	assertToolError(t, "missing required parameter: libraryId", result)
+	result := call(t, MetadataTools(svc), "get_metadata_overview", map[string]any{})
+
+	assertJSON(t, `{"libraryId":"lib-1","books":2,"genres":[],"tags":[],"languages":[],
+		"missing":{"genres":0,"tags":0,"language":0,"description":0}}`, result)
 }
 
 func TestGetMetadataOverview_Error(t *testing.T) {
@@ -258,10 +264,14 @@ func TestFindItems_Error(t *testing.T) {
 	assertToolError(t, "failed to find items: bad page: limit 500, use 1 to 100", result)
 }
 
-func TestFindItems_BadArguments(t *testing.T) {
-	tools := MetadataTools(NewMockMetadataService(t))
+// TestFindItems_WithoutALibraryID: the service picks the only book library.
+func TestFindItems_WithoutALibraryID(t *testing.T) {
+	svc := NewMockMetadataService(t)
+	svc.EXPECT().Find(mock.Anything, "", service.ItemFilter{}, service.Page{Limit: 50}).Return(service.MetadataPage{}, nil)
 
-	assertToolError(t, "missing required parameter: libraryId", call(t, tools, "find_items", map[string]any{}))
+	result := call(t, MetadataTools(svc), "find_items", map[string]any{})
+
+	assertJSON(t, `{"total":0,"page":0,"items":[]}`, result)
 }
 
 func TestSearchBookMetadata(t *testing.T) {

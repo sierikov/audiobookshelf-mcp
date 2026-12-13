@@ -68,6 +68,10 @@ func (f *fakeLibrary) UpdateItems(_ context.Context, updates []abs.ItemUpdate) (
 	return len(updates), nil
 }
 
+func (f *fakeLibrary) Libraries(context.Context) ([]abs.Library, error) {
+	return nil, errNotFaked
+}
+
 func (f *fakeLibrary) LibraryItems(context.Context, string, abs.Page, string) (abs.ItemsPage, error) {
 	return abs.ItemsPage{}, errNotFaked
 }

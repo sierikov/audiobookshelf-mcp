@@ -63,6 +63,7 @@ var _ ChaptersAPI = (*abs.Client)(nil)
 
 // MetadataAPI is the part of the Audiobookshelf API the Metadata service uses.
 type MetadataAPI interface {
+	Libraries(ctx context.Context) ([]abs.Library, error)
 	LibraryItems(ctx context.Context, libraryID string, page abs.Page, sort string) (abs.ItemsPage, error)
 	Item(ctx context.Context, itemID string) (abs.LibraryItem, error)
 	ItemsByID(ctx context.Context, ids []string) ([]abs.LibraryItem, error)

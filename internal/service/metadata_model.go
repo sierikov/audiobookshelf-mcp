@@ -205,7 +205,13 @@ const (
 // Errors returned by the Metadata service. They are wrapped with details, so
 // match them with [errors.Is].
 var (
-	ErrBooksOnly           = errors.New("this works on books only")
+	ErrBooksOnly = errors.New("this works on books only")
+	// ErrLibraryNeeded is a call without a library id when Audiobookshelf has
+	// more than one book library; its text names them.
+	ErrLibraryNeeded = errors.New("libraryId is needed")
+	// ErrNoBookLibrary is a call without a library id when Audiobookshelf has
+	// no book library at all.
+	ErrNoBookLibrary       = errors.New("this Audiobookshelf has no book library")
 	ErrUnknownItems        = errors.New("unknown item ids")
 	ErrUnknownProvider     = errors.New("unknown metadata provider")
 	ErrRegionNotAudible    = errors.New("region applies to the audible provider only")

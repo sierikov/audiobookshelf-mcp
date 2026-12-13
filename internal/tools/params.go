@@ -13,6 +13,12 @@ func libraryIDSchema() *jsonschema.Schema {
 	return &jsonschema.Schema{Type: "string", Description: "Library ID (from list_libraries)"}
 }
 
+// bookLibraryIDSchema is the library id of a tool that works on books only,
+// which may be left out when Audiobookshelf has one book library.
+func bookLibraryIDSchema() *jsonschema.Schema {
+	return &jsonschema.Schema{Type: "string", Description: "Library ID (from list_libraries); leave it out when there is only one book library"}
+}
+
 // limitSchema describes an optional page size: a whole number from 1 to
 // [service.MaxPageLimit].
 func limitSchema(description string) *jsonschema.Schema {

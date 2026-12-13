@@ -127,15 +127,11 @@ func getMetadataOverview(svc MetadataService) ServerTool {
 			Annotations: readAnnotations(),
 			InputSchema: &jsonschema.Schema{
 				Type:       "object",
-				Properties: map[string]*jsonschema.Schema{"libraryId": libraryIDSchema()},
-				Required:   []string{"libraryId"},
+				Properties: map[string]*jsonschema.Schema{"libraryId": bookLibraryIDSchema()},
 			},
 		},
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
-			libraryID, err := RequiredParam[string](args, "libraryId")
-			if err != nil {
-				return errResult(err.Error())
-			}
+			libraryID, _ := OptionalParam[string](args, "libraryId")
 
 			o, err := svc.Overview(ctx, libraryID)
 			if err != nil {
@@ -204,10 +200,7 @@ type findArgs struct {
 }
 
 func parseFindArgs(args map[string]any) (findArgs, error) {
-	libraryID, err := RequiredParam[string](args, "libraryId")
-	if err != nil {
-		return findArgs{}, err
-	}
+	libraryID, _ := OptionalParam[string](args, "libraryId")
 	detail, _ := OptionalParam[string](args, "detail")
 	return findArgs{
 		libraryID: libraryID,
@@ -231,7 +224,7 @@ func findItems(svc MetadataService) ServerTool {
 			InputSchema: &jsonschema.Schema{
 				Type: "object",
 				Properties: map[string]*jsonschema.Schema{
-					"libraryId": libraryIDSchema(),
+					"libraryId": bookLibraryIDSchema(),
 					"genre":     {Type: "string", Description: "Only books with this genre"},
 					"tag":       {Type: "string", Description: "Only books with this tag"},
 					"language":  {Type: "string", Description: "Only books in this language"},
@@ -244,7 +237,6 @@ func findItems(svc MetadataService) ServerTool {
 						Description: "summary (default): id, title, author, series, genres, tags, language. full: also the first 200 characters of the description and its length",
 					},
 				},
-				Required: []string{"libraryId"},
 			},
 		},
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {

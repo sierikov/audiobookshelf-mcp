@@ -49,6 +49,57 @@ func TestMetadata_Overview(t *testing.T) {
 	}, got)
 }
 
+// TestMetadata_Overview_TakesTheOnlyBookLibrary: without a library id, the
+// one book library is used, and the result names it.
+func TestMetadata_Overview_TakesTheOnlyBookLibrary(t *testing.T) {
+	api := NewMockMetadataAPI(t)
+	api.EXPECT().Libraries(mock.Anything).Return([]abs.Library{
+		{ID: "lib_p", Name: "Podcasts", MediaType: abs.MediaTypePodcast},
+		{ID: "lib_1", Name: "Audiobooks", MediaType: abs.MediaTypeBook},
+	}, nil)
+	api.EXPECT().LibraryItems(mock.Anything, "lib_1", abs.Page{Limit: 0}, "").Return(metaLibrary(), nil)
+
+	got, err := NewMetadata(api).Overview(t.Context(), "")
+
+	require.NoError(t, err)
+	assert.Equal(t, "lib_1", got.LibraryID)
+	assert.Equal(t, 3, got.Books)
+}
+
+// TestMetadata_Find_NeedsALibraryAmongSeveral: with two book libraries, the
+// error names both so the next call can pick one.
+func TestMetadata_Find_NeedsALibraryAmongSeveral(t *testing.T) {
+	api := NewMockMetadataAPI(t)
+	api.EXPECT().Libraries(mock.Anything).Return([]abs.Library{
+		{ID: "lib_1", Name: "Audiobooks", MediaType: abs.MediaTypeBook},
+		{ID: "lib_2", Name: "Kids", MediaType: abs.MediaTypeBook},
+	}, nil)
+
+	_, err := NewMetadata(api).Find(t.Context(), " ", ItemFilter{}, Page{Limit: 10})
+
+	require.ErrorIs(t, err, ErrLibraryNeeded)
+	require.EqualError(t, err, `libraryId is needed: there are 2 book libraries: "Audiobooks" (lib_1), "Kids" (lib_2)`)
+}
+
+func TestMetadata_Overview_NoBookLibrary(t *testing.T) {
+	api := NewMockMetadataAPI(t)
+	api.EXPECT().Libraries(mock.Anything).Return([]abs.Library{{ID: "lib_p", Name: "Podcasts", MediaType: abs.MediaTypePodcast}}, nil)
+
+	_, err := NewMetadata(api).Overview(t.Context(), "")
+
+	require.ErrorIs(t, err, ErrNoBookLibrary)
+	require.EqualError(t, err, "this Audiobookshelf has no book library")
+}
+
+func TestMetadata_Overview_LibrariesFail(t *testing.T) {
+	api := NewMockMetadataAPI(t)
+	api.EXPECT().Libraries(mock.Anything).Return(nil, errAPI)
+
+	_, err := NewMetadata(api).Overview(t.Context(), "")
+
+	require.ErrorIs(t, err, errAPI)
+}
+
 func TestMetadata_Overview_PodcastLibraryRejected(t *testing.T) {
 	api := NewMockMetadataAPI(t)
 	api.EXPECT().LibraryItems(mock.Anything, "lib_p", abs.Page{Limit: 0}, "").

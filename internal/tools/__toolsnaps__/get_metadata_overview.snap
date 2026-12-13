@@ -10,13 +10,10 @@
     "additionalProperties": false,
     "properties": {
       "libraryId": {
-        "description": "Library ID (from list_libraries)",
+        "description": "Library ID (from list_libraries); leave it out when there is only one book library",
         "type": "string"
       }
     },
-    "required": [
-      "libraryId"
-    ],
     "type": "object"
   },
   "name": "get_metadata_overview",
