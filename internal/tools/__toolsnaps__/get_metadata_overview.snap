@@ -17,5 +17,115 @@
     "type": "object"
   },
   "name": "get_metadata_overview",
+  "outputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "books": {
+        "type": "integer"
+      },
+      "genres": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "count": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "count"
+          ],
+          "type": "object"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "languages": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "count": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "count"
+          ],
+          "type": "object"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "libraryId": {
+        "type": "string"
+      },
+      "missing": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "integer"
+          },
+          "genres": {
+            "type": "integer"
+          },
+          "language": {
+            "type": "integer"
+          },
+          "tags": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "genres",
+          "tags",
+          "language",
+          "description"
+        ],
+        "type": "object"
+      },
+      "tags": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "count": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "count"
+          ],
+          "type": "object"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "libraryId",
+      "books",
+      "genres",
+      "tags",
+      "languages",
+      "missing"
+    ],
+    "type": "object"
+  },
   "title": "Get a metadata overview"
 }

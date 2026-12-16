@@ -20,5 +20,102 @@
     "type": "object"
   },
   "name": "get_chapters",
+  "outputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "asin": {
+        "type": "string"
+      },
+      "author": {
+        "type": "string"
+      },
+      "chapters": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "end": {
+              "type": "number"
+            },
+            "start": {
+              "type": "number"
+            },
+            "startTime": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "start",
+            "end",
+            "startTime",
+            "title"
+          ],
+          "type": "object"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "duration": {
+        "type": "string"
+      },
+      "durationSeconds": {
+        "type": "number"
+      },
+      "files": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "duration": {
+              "type": "number"
+            },
+            "filename": {
+              "type": "string"
+            },
+            "index": {
+              "type": "integer"
+            },
+            "start": {
+              "type": "number"
+            },
+            "startTime": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "index",
+            "filename",
+            "start",
+            "duration",
+            "startTime"
+          ],
+          "type": "object"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "id": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "title",
+      "author",
+      "duration",
+      "durationSeconds",
+      "chapters",
+      "files"
+    ],
+    "type": "object"
+  },
   "title": "Get chapters"
 }

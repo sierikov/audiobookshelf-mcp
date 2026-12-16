@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -38,6 +39,32 @@ func TestNewServer_HasATitle(t *testing.T) {
 	init := connect(t, NewServer(Services{}, Options{}))
 
 	assert.Equal(t, "Audiobookshelf", init.ServerInfo.Title, "the manifest's display_name")
+}
+
+// TestNewServer_OutputSchemas: every tool but the three picture tools has an
+// output schema with an object at its root. The picture tools have none:
+// Codex drops the pictures of a result that has structuredContent.
+func TestNewServer_OutputSchemas(t *testing.T) {
+	pictureTools := []string{"search_covers", "generate_covers", "clean_cover"}
+	session := connectSession(t, NewServer(mockServices(t), Options{Toolsets: []string{"all"}}))
+	res, err := session.ListTools(t.Context(), nil)
+	require.NoError(t, err)
+	require.Len(t, res.Tools, 31)
+
+	var without []string
+	for _, tool := range res.Tools {
+		if slices.Contains(pictureTools, tool.Name) {
+			assert.Nil(t, tool.OutputSchema, "%s has an output schema", tool.Name)
+			continue
+		}
+		schema, ok := tool.OutputSchema.(map[string]any)
+		if !ok {
+			without = append(without, tool.Name)
+			continue
+		}
+		assert.Equal(t, "object", schema["type"], "the root type of %s's output schema", tool.Name)
+	}
+	assert.Empty(t, without, "tools without an output schema")
 }
 
 // TestNewServer_EveryToolHasItsOwnTitle: clients show a tool's title in tool

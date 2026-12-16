@@ -18,16 +18,6 @@ import (
 	"github.com/sierikov/audiobookshelf-mcp/internal/service"
 )
 
-func TestMarshalledResult_KeepsHTML(t *testing.T) {
-	result, err := marshalledResult(map[string]string{"d": "<p>A & B</p>"})
-
-	require.NoError(t, err)
-	// JSONEq treats "<" and its \u003c escape as equal, so look at the text itself.
-	assert.Contains(t, resultText(result), `"<p>A & B</p>"`)
-	assert.NotContains(t, resultText(result), `\u00`)
-	assert.False(t, strings.HasSuffix(resultText(result), "\n"), "no trailing newline")
-}
-
 // sample is a result type for the tests of output.
 type sample struct {
 	Name string   `json:"name"`

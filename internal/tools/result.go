@@ -29,22 +29,6 @@ func marshalJSON(v any) ([]byte, error) {
 	return bytes.TrimSuffix(buf.Bytes(), []byte("\n")), nil
 }
 
-// textResult returns a successful tool result with text content.
-func textResult(text string) (*mcp.CallToolResult, error) {
-	return &mcp.CallToolResult{
-		Content: []mcp.Content{&mcp.TextContent{Text: text}},
-	}, nil
-}
-
-// marshalledResult marshals v as JSON and returns it as a text result.
-func marshalledResult(v any) (*mcp.CallToolResult, error) {
-	data, err := marshalJSON(v)
-	if err != nil {
-		return errResult("failed to marshal result: " + err.Error())
-	}
-	return textResult(string(data))
-}
-
 // output ties a tool's output schema to the answers its handler gives: both
 // come from T, so the schema can't drift from the answers. A tool declares
 // one, as var out output[T], then sets OutputSchema: out.schema() and

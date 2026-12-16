@@ -19,5 +19,47 @@
     "type": "object"
   },
   "name": "get_listening_sessions",
+  "outputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "sessions": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "date": {
+              "type": "string"
+            },
+            "displayAuthor": {
+              "type": "string"
+            },
+            "displayTitle": {
+              "type": "string"
+            },
+            "duration": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "displayTitle",
+            "duration",
+            "date"
+          ],
+          "type": "object"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "total": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "sessions",
+      "total"
+    ],
+    "type": "object"
+  },
   "title": "List listening sessions"
 }

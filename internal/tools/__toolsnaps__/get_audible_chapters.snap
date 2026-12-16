@@ -36,5 +36,80 @@
     "type": "object"
   },
   "name": "get_audible_chapters",
+  "outputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "accurate": {
+        "type": "boolean"
+      },
+      "asin": {
+        "type": "string"
+      },
+      "brandIntroSeconds": {
+        "type": "number"
+      },
+      "brandOutroSeconds": {
+        "type": "number"
+      },
+      "chapters": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "end": {
+              "type": "number"
+            },
+            "start": {
+              "type": "number"
+            },
+            "startTime": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "start",
+            "end",
+            "startTime",
+            "title"
+          ],
+          "type": "object"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "region": {
+        "type": "string"
+      },
+      "runtime": {
+        "type": "string"
+      },
+      "runtimeSeconds": {
+        "type": "number"
+      },
+      "source": {
+        "type": "string"
+      },
+      "untrusted": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "untrusted",
+      "source",
+      "asin",
+      "region",
+      "runtime",
+      "runtimeSeconds",
+      "accurate",
+      "brandIntroSeconds",
+      "brandOutroSeconds",
+      "chapters"
+    ],
+    "type": "object"
+  },
   "title": "Get Audible chapters"
 }

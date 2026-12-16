@@ -232,6 +232,7 @@ type coverSetOutput struct {
 const setCoverFailure = "failed to set cover: "
 
 func setCover(svc CoversService, art CoverArtService) ServerTool {
+	var out output[coverSetOutput]
 	return ServerTool{
 		Toolset: metaCovers,
 		Tool: mcp.Tool{
@@ -254,6 +255,7 @@ func setCover(svc CoversService, art CoverArtService) ServerTool {
 				},
 				Required: []string{"itemId"},
 			},
+			OutputSchema: out.schema(),
 		},
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			itemID, err := RequiredParam[string](args, "itemId")
@@ -287,7 +289,7 @@ func setCover(svc CoversService, art CoverArtService) ServerTool {
 				return failure(ctx, setCoverFailure, err)
 			}
 
-			return marshalledResult(coverSetOutput{ItemID: res.ItemID, Title: res.Title})
+			return out.result(coverSetOutput{ItemID: res.ItemID, Title: res.Title})
 		},
 	}
 }
@@ -323,6 +325,7 @@ type coverPromptOutput struct {
 const getCoverPromptFailure = "failed to write the cover prompt: "
 
 func getCoverPrompt(svc CoversService) ServerTool {
+	var out output[coverPromptOutput]
 	return ServerTool{
 		Toolset: metaCovers,
 		Tool: mcp.Tool{
@@ -355,6 +358,7 @@ func getCoverPrompt(svc CoversService) ServerTool {
 				},
 				Required: []string{"itemId"},
 			},
+			OutputSchema: out.schema(),
 		},
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			itemID, err := RequiredParam[string](args, "itemId")
@@ -374,7 +378,7 @@ func getCoverPrompt(svc CoversService) ServerTool {
 				return failure(ctx, getCoverPromptFailure, err)
 			}
 
-			return marshalledResult(coverPromptOutput{
+			return out.result(coverPromptOutput{
 				ItemID: res.ItemID, Title: res.Title, Prompt: res.Prompt, AspectRatio: res.AspectRatio,
 				BookPage: res.BookPage, Edit: res.Edit, OpenIn: coverPromptApps,
 			})

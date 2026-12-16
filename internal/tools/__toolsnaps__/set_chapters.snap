@@ -43,5 +43,79 @@
     "type": "object"
   },
   "name": "set_chapters",
+  "outputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "chapters": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "end": {
+              "type": "number"
+            },
+            "start": {
+              "type": "number"
+            },
+            "startTime": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "start",
+            "end",
+            "startTime",
+            "title"
+          ],
+          "type": "object"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "previous": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "end": {
+              "type": "number"
+            },
+            "start": {
+              "type": "number"
+            },
+            "startTime": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "start",
+            "end",
+            "startTime",
+            "title"
+          ],
+          "type": "object"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "updated": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "updated",
+      "previous",
+      "chapters"
+    ],
+    "type": "object"
+  },
   "title": "Set chapters"
 }

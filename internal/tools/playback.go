@@ -26,6 +26,7 @@ type listeningStatsOutput struct {
 }
 
 func getListeningStats(svc PlaybackService) ServerTool {
+	var out output[listeningStatsOutput]
 	return ServerTool{
 		Toolset: metaPlayback,
 		Tool: mcp.Tool{
@@ -37,6 +38,7 @@ func getListeningStats(svc PlaybackService) ServerTool {
 				Type:       "object",
 				Properties: map[string]*jsonschema.Schema{},
 			},
+			OutputSchema: out.schema(),
 		},
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			stats, err := svc.Stats(ctx)
@@ -44,20 +46,20 @@ func getListeningStats(svc PlaybackService) ServerTool {
 				return failure(ctx, "failed to get listening stats: ", err)
 			}
 
-			out := listeningStatsOutput{
+			answer := listeningStatsOutput{
 				TotalTime: FormatDuration(stats.Total),
 				Today:     FormatDuration(stats.Today),
 			}
 			if len(stats.DayOfWeek) > 0 {
-				out.DayOfWeek = make(map[string]string, len(stats.DayOfWeek))
+				answer.DayOfWeek = make(map[string]string, len(stats.DayOfWeek))
 				for day, d := range stats.DayOfWeek {
-					out.DayOfWeek[day] = FormatDuration(d)
+					answer.DayOfWeek[day] = FormatDuration(d)
 				}
 			}
 			for _, s := range stats.RecentSessions {
-				out.RecentSessions = append(out.RecentSessions, toSessionSummary(s))
+				answer.RecentSessions = append(answer.RecentSessions, toSessionSummary(s))
 			}
-			return marshalledResult(out)
+			return out.result(answer)
 		},
 	}
 }
@@ -78,7 +80,14 @@ func toSessionSummary(s service.Session) sessionSummary {
 	}
 }
 
+// sessionListOutput is get_listening_sessions' answer.
+type sessionListOutput struct {
+	Sessions []sessionSummary `json:"sessions"`
+	Total    int              `json:"total"`
+}
+
 func getListeningSessions(svc PlaybackService) ServerTool {
+	var out output[sessionListOutput]
 	return ServerTool{
 		Toolset: metaPlayback,
 		Tool: mcp.Tool{
@@ -92,6 +101,7 @@ func getListeningSessions(svc PlaybackService) ServerTool {
 					"limit": limitSchema("Max sessions to return (default 25)"),
 				},
 			},
+			OutputSchema: out.schema(),
 		},
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			limit := OptionalIntParam(args, "limit", 25)
@@ -105,11 +115,7 @@ func getListeningSessions(svc PlaybackService) ServerTool {
 			for _, s := range page.Sessions {
 				sessions = append(sessions, toSessionSummary(s))
 			}
-			out := struct {
-				Sessions []sessionSummary `json:"sessions"`
-				Total    int              `json:"total"`
-			}{Sessions: sessions, Total: page.Total}
-			return marshalledResult(out)
+			return out.result(sessionListOutput{Sessions: sessions, Total: page.Total})
 		},
 	}
 }
@@ -124,6 +130,7 @@ type progressOutput struct {
 }
 
 func getMediaProgress(svc PlaybackService) ServerTool {
+	var out output[progressOutput]
 	return ServerTool{
 		Toolset: metaPlayback,
 		Tool: mcp.Tool{
@@ -145,6 +152,7 @@ func getMediaProgress(svc PlaybackService) ServerTool {
 				},
 				Required: []string{"itemId"},
 			},
+			OutputSchema: out.schema(),
 		},
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			itemID, err := RequiredParam[string](args, "itemId")
@@ -158,7 +166,7 @@ func getMediaProgress(svc PlaybackService) ServerTool {
 				return failure(ctx, "failed to get media progress: ", err)
 			}
 
-			return marshalledResult(progressOutput{
+			return out.result(progressOutput{
 				Progress:    FormatProgress(p.Fraction),
 				CurrentTime: FormatDuration(p.CurrentTime),
 				Duration:    FormatDuration(p.Duration),

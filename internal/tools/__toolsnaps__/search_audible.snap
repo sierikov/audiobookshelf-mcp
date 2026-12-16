@@ -44,5 +44,108 @@
     "type": "object"
   },
   "name": "search_audible",
+  "outputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "book": {
+        "additionalProperties": false,
+        "properties": {
+          "author": {
+            "type": "string"
+          },
+          "duration": {
+            "type": "string"
+          },
+          "durationSeconds": {
+            "type": "number"
+          },
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "author",
+          "duration",
+          "durationSeconds"
+        ],
+        "type": "object"
+      },
+      "candidates": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "abridged": {
+              "type": "boolean"
+            },
+            "asin": {
+              "type": "string"
+            },
+            "author": {
+              "type": "string"
+            },
+            "language": {
+              "type": "string"
+            },
+            "matchConfidence": {
+              "type": [
+                "null",
+                "number"
+              ]
+            },
+            "narrator": {
+              "type": "string"
+            },
+            "runtime": {
+              "type": "string"
+            },
+            "runtimeDiffMinutes": {
+              "type": "integer"
+            },
+            "subtitle": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "asin",
+            "title",
+            "author",
+            "abridged",
+            "runtime",
+            "runtimeDiffMinutes"
+          ],
+          "type": "object"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "region": {
+        "type": "string"
+      },
+      "source": {
+        "type": "string"
+      },
+      "untrusted": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "untrusted",
+      "source",
+      "book",
+      "region",
+      "candidates"
+    ],
+    "type": "object"
+  },
   "title": "Search Audible"
 }

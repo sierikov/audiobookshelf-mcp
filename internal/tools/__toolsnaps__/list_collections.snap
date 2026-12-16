@@ -31,5 +31,47 @@
     "type": "object"
   },
   "name": "list_collections",
+  "outputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "collections": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "description": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "numBooks": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "numBooks"
+          ],
+          "type": "object"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "total": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "collections",
+      "total"
+    ],
+    "type": "object"
+  },
   "title": "List collections"
 }

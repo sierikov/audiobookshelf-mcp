@@ -97,5 +97,204 @@
     "type": "object"
   },
   "name": "update_items",
+  "outputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "changed": {
+        "type": "integer"
+      },
+      "items": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "itemId": {
+              "type": "string"
+            },
+            "now": {
+              "additionalProperties": false,
+              "properties": {
+                "authors": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
+                "description": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "language": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "narrators": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
+                "publishedYear": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "publisher": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "series": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "sequence": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "type": "object"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
+                "subtitle": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "title": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "previous": {
+              "additionalProperties": false,
+              "properties": {
+                "authors": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
+                "description": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "language": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "narrators": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
+                "publishedYear": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "publisher": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "series": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "sequence": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "type": "object"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
+                "subtitle": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "title": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "itemId",
+            "title",
+            "previous",
+            "now"
+          ],
+          "type": "object"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "changed",
+      "items"
+    ],
+    "type": "object"
+  },
   "title": "Update book details"
 }

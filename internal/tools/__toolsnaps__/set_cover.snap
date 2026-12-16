@@ -28,5 +28,21 @@
     "type": "object"
   },
   "name": "set_cover",
+  "outputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "itemId": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "itemId",
+      "title"
+    ],
+    "type": "object"
+  },
   "title": "Set a cover"
 }

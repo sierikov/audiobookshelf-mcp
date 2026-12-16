@@ -23,7 +23,14 @@ type seriesSummary struct {
 	NumBooks int    `json:"numBooks"`
 }
 
+// seriesListOutput is list_series' answer: one page of series.
+type seriesListOutput struct {
+	Series []seriesSummary `json:"series"`
+	Total  int             `json:"total"`
+}
+
 func listSeries(svc BrowseService) ServerTool {
+	var out output[seriesListOutput]
 	return ServerTool{
 		Toolset: metaBrowse,
 		Tool: mcp.Tool{
@@ -40,6 +47,7 @@ func listSeries(svc BrowseService) ServerTool {
 				},
 				Required: []string{"libraryId"},
 			},
+			OutputSchema: out.schema(),
 		},
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			libraryID, err := RequiredParam[string](args, "libraryId")
@@ -57,11 +65,7 @@ func listSeries(svc BrowseService) ServerTool {
 			for _, s := range res.Series {
 				series = append(series, seriesSummary{ID: s.ID, Name: s.Name, NumBooks: s.NumBooks})
 			}
-			out := struct {
-				Series []seriesSummary `json:"series"`
-				Total  int             `json:"total"`
-			}{Series: series, Total: res.Total}
-			return marshalledResult(out)
+			return out.result(seriesListOutput{Series: series, Total: res.Total})
 		},
 	}
 }
@@ -80,6 +84,7 @@ type seriesDetail struct {
 }
 
 func getSeries(svc BrowseService) ServerTool {
+	var out output[seriesDetail]
 	return ServerTool{
 		Toolset: metaBrowse,
 		Tool: mcp.Tool{
@@ -97,6 +102,7 @@ func getSeries(svc BrowseService) ServerTool {
 				},
 				Required: []string{"seriesId"},
 			},
+			OutputSchema: out.schema(),
 		},
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			seriesID, err := RequiredParam[string](args, "seriesId")
@@ -113,7 +119,7 @@ func getSeries(svc BrowseService) ServerTool {
 			for _, b := range s.Books {
 				detail.Books = append(detail.Books, seriesBook{libraryItemSummary: toLibraryItemSummary(b.Item), Sequence: b.Sequence})
 			}
-			return marshalledResult(detail)
+			return out.result(detail)
 		},
 	}
 }
@@ -139,6 +145,7 @@ type authorDetail struct {
 }
 
 func getAuthor(svc BrowseService) ServerTool {
+	var out output[authorDetail]
 	return ServerTool{
 		Toolset: metaBrowse,
 		Tool: mcp.Tool{
@@ -156,6 +163,7 @@ func getAuthor(svc BrowseService) ServerTool {
 				},
 				Required: []string{"authorId"},
 			},
+			OutputSchema: out.schema(),
 		},
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			authorID, err := RequiredParam[string](args, "authorId")
@@ -174,7 +182,7 @@ func getAuthor(svc BrowseService) ServerTool {
 					ID: b.ID, Title: b.Title, Series: toSeriesOutput(b.Series), Duration: itemDuration(b.Item),
 				})
 			}
-			return marshalledResult(detail)
+			return out.result(detail)
 		},
 	}
 }
@@ -186,7 +194,14 @@ type collectionSummary struct {
 	NumBooks    int    `json:"numBooks"`
 }
 
+// collectionListOutput is list_collections' answer: one page of collections.
+type collectionListOutput struct {
+	Collections []collectionSummary `json:"collections"`
+	Total       int                 `json:"total"`
+}
+
 func listCollections(svc BrowseService) ServerTool {
+	var out output[collectionListOutput]
 	return ServerTool{
 		Toolset: metaBrowse,
 		Tool: mcp.Tool{
@@ -203,6 +218,7 @@ func listCollections(svc BrowseService) ServerTool {
 				},
 				Required: []string{"libraryId"},
 			},
+			OutputSchema: out.schema(),
 		},
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			libraryID, err := RequiredParam[string](args, "libraryId")
@@ -222,11 +238,7 @@ func listCollections(svc BrowseService) ServerTool {
 					ID: c.ID, Name: c.Name, Description: c.Description, NumBooks: c.NumBooks,
 				})
 			}
-			out := struct {
-				Collections []collectionSummary `json:"collections"`
-				Total       int                 `json:"total"`
-			}{Collections: collections, Total: res.Total}
-			return marshalledResult(out)
+			return out.result(collectionListOutput{Collections: collections, Total: res.Total})
 		},
 	}
 }

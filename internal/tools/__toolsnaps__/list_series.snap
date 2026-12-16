@@ -31,5 +31,44 @@
     "type": "object"
   },
   "name": "list_series",
+  "outputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "series": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "numBooks": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "numBooks"
+          ],
+          "type": "object"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "total": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "series",
+      "total"
+    ],
+    "type": "object"
+  },
   "title": "List series"
 }

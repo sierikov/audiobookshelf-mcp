@@ -118,6 +118,7 @@ type metadataOverviewOutput struct {
 }
 
 func getMetadataOverview(svc MetadataService) ServerTool {
+	var out output[metadataOverviewOutput]
 	return ServerTool{
 		Toolset: metaMetadata,
 		Tool: mcp.Tool{
@@ -129,6 +130,7 @@ func getMetadataOverview(svc MetadataService) ServerTool {
 				Type:       "object",
 				Properties: map[string]*jsonschema.Schema{"libraryId": bookLibraryIDSchema()},
 			},
+			OutputSchema: out.schema(),
 		},
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			libraryID, _ := OptionalParam[string](args, "libraryId")
@@ -138,7 +140,7 @@ func getMetadataOverview(svc MetadataService) ServerTool {
 				return failure(ctx, "failed to get metadata overview: ", err)
 			}
 
-			return marshalledResult(metadataOverviewOutput{
+			return out.result(metadataOverviewOutput{
 				LibraryID: o.LibraryID,
 				Books:     o.Books,
 				Genres:    toValueCounts(o.Genres),
@@ -214,6 +216,7 @@ func parseFindArgs(args map[string]any) (findArgs, error) {
 }
 
 func findItems(svc MetadataService) ServerTool {
+	var out output[metadataPageOutput]
 	return ServerTool{
 		Toolset: metaMetadata,
 		Tool: mcp.Tool{
@@ -238,6 +241,7 @@ func findItems(svc MetadataService) ServerTool {
 					},
 				},
 			},
+			OutputSchema: out.schema(),
 		},
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			a, err := parseFindArgs(args)
@@ -250,7 +254,7 @@ func findItems(svc MetadataService) ServerTool {
 				return failure(ctx, "failed to find items: ", err)
 			}
 
-			return marshalledResult(metadataPageOutput{
+			return out.result(metadataPageOutput{
 				Items: toMetadataItems(p.Items, a.full),
 				Total: p.Total,
 				Page:  p.Page,
@@ -315,6 +319,7 @@ func toMetadataCandidates(cs []service.MetadataCandidate) []metadataCandidateOut
 }
 
 func searchBookMetadata(svc MetadataService) ServerTool {
+	var out output[metadataSearchOutput]
 	region := regionSchema()
 	region.Description = "Audible store region, for the audible provider only (default us)"
 	return ServerTool{
@@ -336,6 +341,7 @@ func searchBookMetadata(svc MetadataService) ServerTool {
 				},
 				Required: []string{"itemId", "provider"},
 			},
+			OutputSchema: out.schema(),
 		},
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			itemID, err := RequiredParam[string](args, "itemId")
@@ -357,7 +363,7 @@ func searchBookMetadata(svc MetadataService) ServerTool {
 			more := max(len(candidates)-limit, 0)
 			candidates = candidates[:len(candidates)-more]
 
-			return marshalledResult(metadataSearchOutput{
+			return out.result(metadataSearchOutput{
 				Untrusted:      true,
 				Source:         res.Provider,
 				Book:           metadataBookOutput{ID: res.Book.ID, Title: res.Book.Title, Author: res.Book.Author},

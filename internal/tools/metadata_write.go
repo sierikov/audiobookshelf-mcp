@@ -160,6 +160,7 @@ type listWrite struct {
 }
 
 func (w listWrite) tool(svc MetadataService) ServerTool {
+	var out output[listChangeResultOutput]
 	return ServerTool{
 		Toolset: metaMetadata,
 		Tool: mcp.Tool{
@@ -175,6 +176,7 @@ func (w listWrite) tool(svc MetadataService) ServerTool {
 				},
 				Required: []string{"itemIds", w.plural},
 			},
+			OutputSchema: out.schema(),
 		},
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			itemIDs, err := requiredStrings(args, "itemIds")
@@ -191,7 +193,7 @@ func (w listWrite) tool(svc MetadataService) ServerTool {
 				return writeFailure(ctx, w.errorPrefix, err, toListPrevious(res.Items))
 			}
 
-			return marshalledResult(toListResult(res, w.removes))
+			return out.result(toListResult(res, w.removes))
 		},
 	}
 }
@@ -402,6 +404,7 @@ const (
 )
 
 func updateItems(svc MetadataService) ServerTool {
+	var out output[updateResultOutput]
 	return ServerTool{
 		Toolset: metaMetadata,
 		Tool: mcp.Tool{
@@ -459,6 +462,7 @@ func updateItems(svc MetadataService) ServerTool {
 				},
 				Required: []string{"items"},
 			},
+			OutputSchema: out.schema(),
 		},
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			raw, err := RequiredParam[[]any](args, "items")
@@ -472,7 +476,7 @@ func updateItems(svc MetadataService) ServerTool {
 				return writeFailure(ctx, "failed to update items: ", err, toUpdatePrevious(res.Items))
 			}
 
-			return marshalledResult(updateResultOutput{Changed: res.Changed, Items: toUpdateItems(res.Items)})
+			return out.result(updateResultOutput{Changed: res.Changed, Items: toUpdateItems(res.Items)})
 		},
 	}
 }

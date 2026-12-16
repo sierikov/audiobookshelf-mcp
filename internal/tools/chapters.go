@@ -77,6 +77,7 @@ type bookChaptersOutput struct {
 }
 
 func getChapters(svc ChapterService) ServerTool {
+	var out output[bookChaptersOutput]
 	return ServerTool{
 		Toolset: metaChapters,
 		Tool: mcp.Tool{
@@ -89,6 +90,7 @@ func getChapters(svc ChapterService) ServerTool {
 				Properties: map[string]*jsonschema.Schema{"itemId": itemIDSchema()},
 				Required:   []string{"itemId"},
 			},
+			OutputSchema: out.schema(),
 		},
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			itemID, err := RequiredParam[string](args, "itemId")
@@ -111,7 +113,7 @@ func getChapters(svc ChapterService) ServerTool {
 					StartTime: FormatClock(f.Start),
 				})
 			}
-			return marshalledResult(bookChaptersOutput{
+			return out.result(bookChaptersOutput{
 				ID:              b.ID,
 				Title:           b.Title,
 				Author:          b.Author,
@@ -179,6 +181,7 @@ func toCandidates(ms []service.AudibleMatch) []candidateOutput {
 }
 
 func searchAudible(svc ChapterService) ServerTool {
+	var out output[audibleSearchOutput]
 	return ServerTool{
 		Toolset: metaChapters,
 		Tool: mcp.Tool{
@@ -196,6 +199,7 @@ func searchAudible(svc ChapterService) ServerTool {
 				},
 				Required: []string{"itemId"},
 			},
+			OutputSchema: out.schema(),
 		},
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			itemID, err := RequiredParam[string](args, "itemId")
@@ -211,7 +215,7 @@ func searchAudible(svc ChapterService) ServerTool {
 				return failure(ctx, "Audible search failed: ", err)
 			}
 
-			return marshalledResult(audibleSearchOutput{
+			return out.result(audibleSearchOutput{
 				Untrusted: true,
 				Source:    sourceAudible,
 				Book: bookRefOutput{
@@ -244,6 +248,7 @@ type audibleChaptersOutput struct {
 }
 
 func getAudibleChapters(svc ChapterService) ServerTool {
+	var out output[audibleChaptersOutput]
 	return ServerTool{
 		Toolset: metaChapters,
 		Tool: mcp.Tool{
@@ -259,6 +264,7 @@ func getAudibleChapters(svc ChapterService) ServerTool {
 				},
 				Required: []string{"asin"},
 			},
+			OutputSchema: out.schema(),
 		},
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			asin, err := RequiredParam[string](args, "asin")
@@ -272,7 +278,7 @@ func getAudibleChapters(svc ChapterService) ServerTool {
 				return failure(ctx, "failed to get Audible chapters: ", err)
 			}
 
-			return marshalledResult(audibleChaptersOutput{
+			return out.result(audibleChaptersOutput{
 				Untrusted:         true,
 				Source:            sourceAudible,
 				ASIN:              ac.ASIN,
@@ -378,6 +384,7 @@ func bookTimeSchema(description string) *jsonschema.Schema {
 }
 
 func detectChapterBreaks(svc ChapterService) ServerTool {
+	var out output[chapterBreaksOutput]
 	return ServerTool{
 		Toolset: metaChapters,
 		Tool: mcp.Tool{
@@ -410,6 +417,7 @@ func detectChapterBreaks(svc ChapterService) ServerTool {
 				},
 				Required: []string{"itemId"},
 			},
+			OutputSchema: out.schema(),
 		},
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			r, err := breaksRequest(args)
@@ -425,7 +433,7 @@ func detectChapterBreaks(svc ChapterService) ServerTool {
 			if err != nil {
 				return failure(ctx, "failed to detect chapter breaks: ", err)
 			}
-			return marshalledResult(toChapterBreaksOutput(res))
+			return out.result(toChapterBreaksOutput(res))
 		},
 	}
 }
@@ -587,6 +595,7 @@ func toChangeOutput(c service.ChapterChange) changeOutput {
 }
 
 func setChapters(svc ChapterService) ServerTool {
+	var out output[changeOutput]
 	return ServerTool{
 		Toolset: metaChapters,
 		Tool: mcp.Tool{
@@ -613,6 +622,7 @@ func setChapters(svc ChapterService) ServerTool {
 				},
 				Required: []string{"itemId", "chapters"},
 			},
+			OutputSchema: out.schema(),
 		},
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			itemID, err := RequiredParam[string](args, "itemId")
@@ -632,12 +642,13 @@ func setChapters(svc ChapterService) ServerTool {
 			if err != nil {
 				return failure(ctx, "failed to save chapters: ", err)
 			}
-			return marshalledResult(toChangeOutput(change))
+			return out.result(toChangeOutput(change))
 		},
 	}
 }
 
 func renameChapters(svc ChapterService) ServerTool {
+	var out output[changeOutput]
 	return ServerTool{
 		Toolset: metaChapters,
 		Tool: mcp.Tool{
@@ -657,6 +668,7 @@ func renameChapters(svc ChapterService) ServerTool {
 				},
 				Required: []string{"itemId", "titles"},
 			},
+			OutputSchema: out.schema(),
 		},
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			itemID, err := RequiredParam[string](args, "itemId")
@@ -672,7 +684,7 @@ func renameChapters(svc ChapterService) ServerTool {
 			if err != nil {
 				return failure(ctx, "failed to rename chapters: ", err)
 			}
-			return marshalledResult(toChangeOutput(change))
+			return out.result(toChangeOutput(change))
 		},
 	}
 }

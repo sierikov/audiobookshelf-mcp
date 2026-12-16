@@ -24,5 +24,35 @@
     "type": "object"
   },
   "name": "get_media_progress",
+  "outputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "currentTime": {
+        "type": "string"
+      },
+      "duration": {
+        "type": "string"
+      },
+      "isFinished": {
+        "type": "boolean"
+      },
+      "lastUpdate": {
+        "type": "string"
+      },
+      "progress": {
+        "type": "string"
+      },
+      "startedAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "progress",
+      "currentTime",
+      "duration",
+      "isFinished"
+    ],
+    "type": "object"
+  },
   "title": "Get listening progress"
 }

@@ -12,5 +12,56 @@
     "type": "object"
   },
   "name": "get_listening_stats",
+  "outputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "dayOfWeek": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "type": "object"
+      },
+      "recentSessions": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "date": {
+              "type": "string"
+            },
+            "displayAuthor": {
+              "type": "string"
+            },
+            "displayTitle": {
+              "type": "string"
+            },
+            "duration": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "displayTitle",
+            "duration",
+            "date"
+          ],
+          "type": "object"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "today": {
+        "type": "string"
+      },
+      "totalTime": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "totalTime",
+      "today"
+    ],
+    "type": "object"
+  },
   "title": "Get listening stats"
 }

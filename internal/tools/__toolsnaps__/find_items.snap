@@ -58,5 +58,86 @@
     "type": "object"
   },
   "name": "find_items",
+  "outputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "items": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "author": {
+              "type": "string"
+            },
+            "description": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "descriptionLength": {
+              "type": [
+                "null",
+                "integer"
+              ]
+            },
+            "genres": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "itemId": {
+              "type": "string"
+            },
+            "language": {
+              "type": "string"
+            },
+            "series": {
+              "type": "string"
+            },
+            "tags": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "itemId",
+            "title",
+            "author",
+            "genres",
+            "tags"
+          ],
+          "type": "object"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "page": {
+        "type": "integer"
+      },
+      "total": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "items",
+      "total",
+      "page"
+    ],
+    "type": "object"
+  },
   "title": "Find books by metadata"
 }

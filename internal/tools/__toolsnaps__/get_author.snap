@@ -20,5 +20,74 @@
     "type": "object"
   },
   "name": "get_author",
+  "outputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "books": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "duration": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "series": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "sequence": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "title"
+          ],
+          "type": "object"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "description": {
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "numBooks": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "numBooks"
+    ],
+    "type": "object"
+  },
   "title": "Get an author"
 }

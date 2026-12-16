@@ -41,5 +41,60 @@
     "type": "object"
   },
   "name": "get_cover_prompt",
+  "outputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "aspectRatio": {
+        "type": "string"
+      },
+      "bookPage": {
+        "type": "string"
+      },
+      "edit": {
+        "type": "boolean"
+      },
+      "itemId": {
+        "type": "string"
+      },
+      "openIn": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "url"
+          ],
+          "type": "object"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "prompt": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "itemId",
+      "title",
+      "prompt",
+      "aspectRatio",
+      "bookPage",
+      "edit",
+      "openIn"
+    ],
+    "type": "object"
+  },
   "title": "Get a cover prompt"
 }

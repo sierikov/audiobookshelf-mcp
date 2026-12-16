@@ -62,5 +62,111 @@
     "type": "object"
   },
   "name": "search_book_metadata",
+  "outputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "book": {
+        "additionalProperties": false,
+        "properties": {
+          "author": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "author"
+        ],
+        "type": "object"
+      },
+      "candidates": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "author": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "genres": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "language": {
+              "type": "string"
+            },
+            "narrator": {
+              "type": "string"
+            },
+            "publishedYear": {
+              "type": "string"
+            },
+            "publisher": {
+              "type": "string"
+            },
+            "subtitle": {
+              "type": "string"
+            },
+            "tags": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "genres",
+            "tags"
+          ],
+          "type": "object"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "moreCandidates": {
+        "type": "integer"
+      },
+      "provider": {
+        "type": "string"
+      },
+      "region": {
+        "type": "string"
+      },
+      "source": {
+        "type": "string"
+      },
+      "untrusted": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "untrusted",
+      "source",
+      "book",
+      "provider",
+      "candidates"
+    ],
+    "type": "object"
+  },
   "title": "Look up book metadata"
 }

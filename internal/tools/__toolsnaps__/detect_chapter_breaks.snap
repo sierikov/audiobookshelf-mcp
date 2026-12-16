@@ -68,5 +68,213 @@
     "type": "object"
   },
   "name": "detect_chapter_breaks",
+  "outputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "candidates": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "edge": {
+              "type": "string"
+            },
+            "pauses": {
+              "type": "integer"
+            },
+            "score": {
+              "type": "number"
+            },
+            "start": {
+              "type": "number"
+            },
+            "startTime": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "start",
+            "startTime",
+            "score",
+            "pauses"
+          ],
+          "type": "object"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "duration": {
+        "type": "string"
+      },
+      "durationSeconds": {
+        "type": "number"
+      },
+      "expectedInScan": {
+        "type": [
+          "null",
+          "number"
+        ]
+      },
+      "itemId": {
+        "type": "string"
+      },
+      "minPause": {
+        "type": "number"
+      },
+      "next": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "number"
+          },
+          "fromTime": {
+            "type": "string"
+          },
+          "to": {
+            "type": "number"
+          },
+          "toTime": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "fromTime",
+          "toTime"
+        ],
+        "type": [
+          "null",
+          "object"
+        ]
+      },
+      "noiseDb": {
+        "type": "number"
+      },
+      "note": {
+        "type": "string"
+      },
+      "pauses": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "edge": {
+              "type": "string"
+            },
+            "end": {
+              "type": "number"
+            },
+            "file": {
+              "type": "integer"
+            },
+            "fileName": {
+              "type": "string"
+            },
+            "length": {
+              "type": "number"
+            },
+            "start": {
+              "type": "number"
+            },
+            "startTime": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "start",
+            "end",
+            "length",
+            "startTime",
+            "file",
+            "fileName"
+          ],
+          "type": "object"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "pausesTotal": {
+        "type": "integer"
+      },
+      "scanned": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "from": {
+              "type": "number"
+            },
+            "fromTime": {
+              "type": "string"
+            },
+            "to": {
+              "type": "number"
+            },
+            "toTime": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "from",
+            "to",
+            "fromTime",
+            "toTime"
+          ],
+          "type": "object"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "scannedSeconds": {
+        "type": "number"
+      },
+      "stoppedEarly": {
+        "type": "boolean"
+      },
+      "suggested": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "start": {
+              "type": "number"
+            },
+            "startTime": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "start",
+            "startTime"
+          ],
+          "type": "object"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "title": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "itemId",
+      "title",
+      "duration",
+      "durationSeconds",
+      "scanned",
+      "scannedSeconds",
+      "minPause",
+      "noiseDb",
+      "pauses",
+      "pausesTotal",
+      "candidates"
+    ],
+    "type": "object"
+  },
   "title": "Find chapter breaks in the audio"
 }

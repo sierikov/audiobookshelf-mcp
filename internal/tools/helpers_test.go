@@ -31,6 +31,14 @@ func call(t *testing.T, tools []ServerTool, name string, args map[string]any) *m
 	return result
 }
 
+// textResult returns a successful tool result with text content and nothing
+// else, as a handler in a test answers.
+func textResult(text string) (*mcp.CallToolResult, error) {
+	return &mcp.CallToolResult{
+		Content: []mcp.Content{&mcp.TextContent{Text: text}},
+	}, nil
+}
+
 // resultText extracts the text content from a CallToolResult.
 func resultText(result *mcp.CallToolResult) string {
 	if len(result.Content) == 0 {
