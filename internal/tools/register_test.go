@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -36,6 +37,9 @@ func mockServices(t *testing.T) Services {
 // callOverProtocol calls a tool the way a client does, through a server with
 // every toolset on. The timeout keeps a handler stopped by an unexpected mock
 // call from hanging the test.
+//
+// It also checks the answer against the tool as the client lists it (see
+// answerProblems), and records a checked successful answer in answers.
 func callOverProtocol(t *testing.T, svcs Services, name string, args any) *mcp.CallToolResult {
 	t.Helper()
 	cs := connectSession(t, NewServer(svcs, Options{Toolsets: []string{"all"}}))
@@ -43,6 +47,18 @@ func callOverProtocol(t *testing.T, svcs Services, name string, args any) *mcp.C
 	defer cancel()
 	result, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: name, Arguments: args})
 	require.NoError(t, err)
+
+	listed, err := cs.ListTools(ctx, nil)
+	require.NoError(t, err)
+	answers.sawSchemas(listed.Tools)
+	i := slices.IndexFunc(listed.Tools, func(tool *mcp.Tool) bool { return tool.Name == name })
+	require.GreaterOrEqual(t, i, 0, "the server lists no tool %q", name)
+	tool := listed.Tools[i]
+	if problems := answerProblems(tool, result); len(problems) > 0 {
+		assert.Fail(t, "the answer breaks the output contract", strings.Join(problems, "\n"))
+	} else if tool.OutputSchema != nil && !result.IsError {
+		answers.checked(name)
+	}
 	return result
 }
 
@@ -229,6 +245,21 @@ func TestAllTools_LimitAndPageAreBoundedIntegers(t *testing.T) {
 // with its optional arguments set, and checks the exact values the service
 // receives once Register has let the call through.
 func TestRegister_ValidCallsReachTheServices(t *testing.T) {
+	// Answers with every list filled, so the answer check in
+	// callOverProtocol meets each kind of list element, not only [].
+	chapters := []service.Chapter{{Start: 0, End: 90 * time.Second, Title: "Prologue"}, {Start: 90 * time.Second, End: time.Hour, Title: "One"}}
+	listChange := service.ListChangeResult{Changed: 1, Items: []service.ListChange{
+		{ItemID: "li_1", Title: "Holly", Previous: []string{"Fantasy", "Horror"}, Now: []string{"Horror"}, Values: []string{"Fantasy"}},
+		{ItemID: "li_2", Title: "Fairy Tale", Previous: []string{"Horror"}, Now: []string{"Horror"}},
+	}}
+	fields := func(title, language string) service.ItemFields {
+		return service.ItemFields{
+			Title: new(title), Language: new(language), Subtitle: new(""), Description: new("<p>A blurb.</p>"),
+			Series: new([]service.SeriesEntry{{Name: "Holly Gibney", Sequence: "3"}}), Authors: new([]string{"Stephen King"}),
+			Narrators: new([]string{"Justine Lupe"}), Publisher: new("Scribner"), PublishedYear: new("2023"),
+		}
+	}
+
 	tests := []struct {
 		tool   string
 		args   map[string]any
@@ -256,47 +287,60 @@ func TestRegister_ValidCallsReachTheServices(t *testing.T) {
 			}, ""},
 		{"get_chapters", map[string]any{"itemId": "li_1"},
 			func(s Services) {
-				s.Chapters.(*MockChapterService).EXPECT().Get(mock.Anything, "li_1").Return(service.BookChapters{ID: "li_1", Title: "Holly"}, nil)
+				s.Chapters.(*MockChapterService).EXPECT().Get(mock.Anything, "li_1").Return(service.BookChapters{
+					ID: "li_1", Title: "Holly", Author: "Stephen King", ASIN: "B0C1", Duration: time.Hour, Chapters: chapters,
+					Files: []service.AudioFile{{Index: 0, Filename: "holly.m4b", Duration: time.Hour}},
+				}, nil)
 			}, "Holly"},
 		{"search_audible", map[string]any{"itemId": "li_1", "region": "de", "title": "Holly"},
 			func(s Services) {
 				s.Chapters.(*MockChapterService).EXPECT().SearchAudible(mock.Anything, "li_1", "de", "Holly", "").
-					Return(service.AudibleSearch{Book: service.Item{ID: "li_1", Title: "Holly"}, Region: "de"}, nil)
+					Return(service.AudibleSearch{Book: service.Item{ID: "li_1", Title: "Holly"}, Region: "de", Matches: []service.AudibleMatch{{
+						ASIN: "B0C1", Title: "Holly", Author: "Stephen King", Narrator: "Justine Lupe", Language: "english",
+						Runtime: 15 * time.Hour, RuntimeDiff: 2 * time.Minute, MatchConfidence: new(0.9),
+					}}}, nil)
 			}, `"region":"de"`},
 		{"get_audible_chapters", map[string]any{"asin": "B0C1", "region": "uk"},
 			func(s Services) {
 				s.Chapters.(*MockChapterService).EXPECT().AudibleChapters(mock.Anything, "B0C1", "uk").
-					Return(service.AudibleChapters{ASIN: "B0C1", Region: "uk"}, nil)
+					Return(service.AudibleChapters{ASIN: "B0C1", Region: "uk", Runtime: time.Hour, Accurate: true, Chapters: chapters}, nil)
 			}, "B0C1"},
 		{"rename_chapters", map[string]any{"itemId": "li_1", "titles": []any{"One", "Two"}},
 			func(s Services) {
 				s.Chapters.(*MockChapterService).EXPECT().Rename(mock.Anything, "li_1", []string{"One", "Two"}).
-					Return(service.ChapterChange{Updated: true}, nil)
+					Return(service.ChapterChange{Updated: true, Previous: chapters, Saved: chapters}, nil)
 			}, `"updated":true`},
 		{"get_metadata_overview", map[string]any{"libraryId": "lib-1"},
 			func(s Services) {
 				s.Metadata.(*MockMetadataService).EXPECT().Overview(mock.Anything, "lib-1").
-					Return(service.MetadataOverview{LibraryID: "lib-1", Books: 3}, nil)
+					Return(service.MetadataOverview{
+						LibraryID: "lib-1", Books: 3, Genres: []service.ValueCount{{Name: "Horror", Count: 2}},
+						Tags: []service.ValueCount{{Name: "to-read", Count: 1}}, Languages: []service.ValueCount{{Name: "English", Count: 3}},
+						Missing: service.MissingCounts{Genres: 1, Description: 2},
+					}, nil)
 			}, `"books":3`},
 		{"search_book_metadata", map[string]any{"itemId": "li_1", "provider": "audible", "region": "de", "limit": 2},
 			func(s Services) {
 				s.Metadata.(*MockMetadataService).EXPECT().SearchBooks(mock.Anything, "li_1", "audible", "de", "", "").
-					Return(service.MetadataSearch{Provider: "audible"}, nil)
+					Return(service.MetadataSearch{Provider: "audible", Candidates: []service.MetadataCandidate{{
+						Title: "Holly", Author: "Stephen King", Publisher: "Scribner", PublishedYear: "2023", Language: "English",
+						Genres: []string{"Horror"}, Tags: []string{"thriller"}, Description: "<p>A blurb.</p>",
+					}}}, nil)
 			}, `"provider":"audible"`},
 		{"remove_genres", map[string]any{"itemIds": []any{"li_1"}, "genres": []any{"Fantasy"}},
 			func(s Services) {
 				s.Metadata.(*MockMetadataService).EXPECT().RemoveGenres(mock.Anything, []string{"li_1"}, []string{"Fantasy"}).
-					Return(service.ListChangeResult{Changed: 1}, nil)
+					Return(listChange, nil)
 			}, `"changed":1`},
 		{"add_tags", map[string]any{"itemIds": []any{"li_1"}, "tags": []any{"to-read"}},
 			func(s Services) {
 				s.Metadata.(*MockMetadataService).EXPECT().AddTags(mock.Anything, []string{"li_1"}, []string{"to-read"}).
-					Return(service.ListChangeResult{Changed: 1}, nil)
+					Return(listChange, nil)
 			}, `"changed":1`},
 		{"remove_tags", map[string]any{"itemIds": []any{"li_1"}, "tags": []any{"to-read"}},
 			func(s Services) {
 				s.Metadata.(*MockMetadataService).EXPECT().RemoveTags(mock.Anything, []string{"li_1"}, []string{"to-read"}).
-					Return(service.ListChangeResult{Changed: 1}, nil)
+					Return(listChange, nil)
 			}, `"changed":1`},
 		{"set_chapters", map[string]any{"itemId": "li_1", "chapters": []any{
 			map[string]any{"start": 0, "title": "Prologue"}, map[string]any{"start": 90.5, "title": "One"},
@@ -311,7 +355,13 @@ func TestRegister_ValidCallsReachTheServices(t *testing.T) {
 				s.Chapters.(*MockChapterService).EXPECT().DetectBreaks(mock.Anything, service.BreaksRequest{
 					ItemID: "li_1", Around: []time.Duration{10 * time.Minute, 1200500 * time.Millisecond},
 					Radius: time.Minute, MinPause: 2500 * time.Millisecond, NoiseDB: -45, Count: 18,
-				}).Return(service.ChapterBreaks{ID: "li_1"}, nil)
+				}).Return(service.ChapterBreaks{
+					ID: "li_1", Title: "Holly", Duration: time.Hour, Scanned: []service.Span{{From: 9 * time.Minute, To: 11 * time.Minute}},
+					Next: &service.Span{From: 11 * time.Minute, To: 21 * time.Minute}, MinPause: 2500 * time.Millisecond, NoiseDB: -45,
+					Pauses:     []service.Pause{{Start: 10 * time.Minute, End: 10*time.Minute + 3*time.Second, FileName: "holly.m4b"}},
+					Candidates: []service.Candidate{{Start: 10*time.Minute + 3*time.Second, Score: 3 * time.Second, Pauses: 1}},
+					Suggested:  []time.Duration{10*time.Minute + 3*time.Second}, ExpectedInScan: new(1.5), Note: "a note",
+				}, nil)
 			}, `"itemId":"li_1"`},
 		{"detect_chapter_breaks", map[string]any{"itemId": "li_1", "from": 0, "to": 3600},
 			func(s Services) {
@@ -336,7 +386,9 @@ func TestRegister_ValidCallsReachTheServices(t *testing.T) {
 				s.Metadata.(*MockMetadataService).EXPECT().Update(mock.Anything, []service.ItemChange{
 					{ItemID: "li_1", Language: new("Russian"), Subtitle: new("Роман")},
 					{ItemID: "li_2", Description: new(""), Subtitle: new("")},
-				}).Return(service.UpdateResult{}, nil)
+				}).Return(service.UpdateResult{Changed: 1, Items: []service.ItemUpdateResult{
+					{ItemID: "li_1", Title: "Holly", Previous: fields("Holly", "English"), Now: fields("Holly", "Russian")},
+				}}, nil)
 			}, ""},
 		{"search_covers", map[string]any{"itemId": "li_1", "provider": "audible", "title": "Holly", "author": "Stephen King"},
 			func(s Services) {
