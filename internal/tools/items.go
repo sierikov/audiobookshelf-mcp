@@ -43,6 +43,7 @@ type itemDetail struct {
 }
 
 func getItem(svc ItemService) ServerTool {
+	var out output[itemDetail]
 	return ServerTool{
 		Toolset: metaItems,
 		Tool: mcp.Tool{
@@ -60,6 +61,7 @@ func getItem(svc ItemService) ServerTool {
 				},
 				Required: []string{"itemId"},
 			},
+			OutputSchema: out.schema(),
 		},
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			itemID, err := RequiredParam[string](args, "itemId")
@@ -76,7 +78,7 @@ func getItem(svc ItemService) ServerTool {
 				return failure(ctx, "failed to get item: ", err)
 			}
 
-			return marshalledResult(itemDetail{
+			return out.result(itemDetail{
 				ID:            d.ID,
 				MediaType:     d.MediaType,
 				Title:         d.Title,
@@ -124,7 +126,14 @@ func toInProgressItem(it service.InProgressItem) inProgressItem {
 	return out
 }
 
+// inProgressOutput is get_items_in_progress' answer: the items, [] when
+// nothing is in progress.
+type inProgressOutput struct {
+	Items []inProgressItem `json:"items"`
+}
+
 func getItemsInProgress(svc ItemService) ServerTool {
+	var out output[inProgressOutput]
 	return ServerTool{
 		Toolset: metaItems,
 		Tool: mcp.Tool{
@@ -138,6 +147,7 @@ func getItemsInProgress(svc ItemService) ServerTool {
 					"limit": limitSchema("Max items to return (default 25)"),
 				},
 			},
+			OutputSchema: out.schema(),
 		},
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			limit := OptionalIntParam(args, "limit", 25)
@@ -151,7 +161,7 @@ func getItemsInProgress(svc ItemService) ServerTool {
 			for _, it := range inProgress {
 				items = append(items, toInProgressItem(it))
 			}
-			return marshalledResult(items)
+			return out.result(inProgressOutput{Items: items})
 		},
 	}
 }

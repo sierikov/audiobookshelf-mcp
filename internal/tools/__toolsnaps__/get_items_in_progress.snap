@@ -19,5 +19,49 @@
     "type": "object"
   },
   "name": "get_items_in_progress",
+  "outputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "items": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "author": {
+              "type": "string"
+            },
+            "duration": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "progress": {
+              "type": "string"
+            },
+            "timeRemaining": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "progress"
+          ],
+          "type": "object"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "type": "object"
+  },
   "title": "List items in progress"
 }

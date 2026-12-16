@@ -27,8 +27,11 @@ func (s *LibrariesWiringSuite) TestListLibraries() {
 
 	result := s.callTool("list_libraries", nil)
 
-	var libs []librarySummary
-	s.resultJSON(result, &libs)
+	var out struct {
+		Libraries []librarySummary `json:"libraries"`
+	}
+	s.resultJSON(result, &out)
+	libs := out.Libraries
 
 	s.Require().Len(libs, 2)
 	s.Equal("lib-1", libs[0].ID)
@@ -49,8 +52,11 @@ func (s *LibrariesWiringSuite) TestSearchLibrary_Books() {
 
 	result := s.callTool("search_library", map[string]any{"libraryId": "lib-1", "query": "wizard"})
 
-	var results []searchResultItem
-	s.resultJSON(result, &results)
+	var out struct {
+		Results []searchResultItem `json:"results"`
+	}
+	s.resultJSON(result, &out)
+	results := out.Results
 
 	s.Require().Len(results, 1)
 	s.Equal("book", results[0].Type)
@@ -65,7 +71,7 @@ func (s *LibrariesWiringSuite) TestSearchLibrary_NoResults() {
 
 	result := s.callTool("search_library", map[string]any{"libraryId": "lib-1", "query": "nonexistent"})
 
-	s.Equal(`No results found for "nonexistent"`, resultText(result))
+	assertJSON(s.T(), `{"results":[]}`, result)
 }
 
 func (s *LibrariesWiringSuite) TestSearchLibrary_MissingRequiredParam() {
@@ -87,8 +93,11 @@ func (s *LibrariesWiringSuite) TestSearchLibrary_AuthorsAndSeries() {
 
 	result := s.callTool("search_library", map[string]any{"libraryId": "lib-1", "query": "sanderson"})
 
-	var results []searchResultItem
-	s.resultJSON(result, &results)
+	var out struct {
+		Results []searchResultItem `json:"results"`
+	}
+	s.resultJSON(result, &out)
+	results := out.Results
 
 	s.Require().Len(results, 2)
 	s.Equal("author", results[0].Type)

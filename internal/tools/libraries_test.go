@@ -24,14 +24,14 @@ func TestListLibraries(t *testing.T) {
 
 	result := call(t, LibraryTools(svc), "list_libraries", nil)
 
-	assertJSON(t, `[{"id":"lib-1","name":"Audiobooks","mediaType":"book"}]`, result)
+	assertJSON(t, `{"libraries":[{"id":"lib-1","name":"Audiobooks","mediaType":"book"}]}`, result)
 }
 
 func TestListLibraries_Empty(t *testing.T) {
 	svc := NewMockLibraryService(t)
 	svc.EXPECT().List(mock.Anything).Return(nil, nil)
 
-	assertJSON(t, `[]`, call(t, LibraryTools(svc), "list_libraries", nil))
+	assertJSON(t, `{"libraries":[]}`, call(t, LibraryTools(svc), "list_libraries", nil))
 }
 
 func TestListLibraries_Error(t *testing.T) {
@@ -51,11 +51,11 @@ func TestSearchLibrary(t *testing.T) {
 
 	result := call(t, LibraryTools(svc), "search_library", map[string]any{"libraryId": "lib-1", "query": "dune"})
 
-	assertJSON(t, `[
+	assertJSON(t, `{"results":[
 		{"type":"book","id":"item-1","title":"Dune","author":"Frank Herbert","duration":"12h 0m"},
 		{"type":"podcast","id":"pod-1","title":"Dune Pod","author":"Fans"},
 		{"type":"author","id":"a-1","title":"Frank Herbert"}
-	]`, result)
+	]}`, result)
 }
 
 func TestSearchLibrary_DescriptionSendsAnAuthorsIDToGetAuthor(t *testing.T) {
@@ -70,16 +70,17 @@ func TestSearchLibrary_PassesLimit(t *testing.T) {
 
 	result := call(t, LibraryTools(svc), "search_library", map[string]any{"libraryId": "lib-1", "query": "dune", "limit": float64(3)})
 
-	assertJSON(t, `[{"type":"series","id":"s-1","title":"Dune"}]`, result)
+	assertJSON(t, `{"results":[{"type":"series","id":"s-1","title":"Dune"}]}`, result)
 }
 
-func TestSearchLibrary_NoResultsIsText(t *testing.T) {
+func TestSearchLibrary_NoHitsIsAnEmptyList(t *testing.T) {
 	svc := NewMockLibraryService(t)
 	svc.EXPECT().Search(mock.Anything, "lib-1", "nothing", 10).Return(nil, nil)
 
 	result := call(t, LibraryTools(svc), "search_library", map[string]any{"libraryId": "lib-1", "query": "nothing"})
 
-	assertToolText(t, `No results found for "nothing"`, result)
+	assertJSON(t, `{"results":[]}`, result)
+	assert.NotNil(t, result.StructuredContent)
 }
 
 func TestSearchLibrary_InvalidArguments(t *testing.T) {

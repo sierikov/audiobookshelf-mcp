@@ -12,5 +12,40 @@
     "type": "object"
   },
   "name": "list_libraries",
+  "outputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "libraries": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "mediaType": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "mediaType"
+          ],
+          "type": "object"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "libraries"
+    ],
+    "type": "object"
+  },
   "title": "List libraries"
 }

@@ -2,7 +2,6 @@ package tools
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -25,7 +24,14 @@ type librarySummary struct {
 	MediaType string `json:"mediaType"`
 }
 
+// libraryListOutput is list_libraries' answer. MCP wants an object, so the
+// list is wrapped; it is [] when there are no libraries.
+type libraryListOutput struct {
+	Libraries []librarySummary `json:"libraries"`
+}
+
 func listLibraries(svc LibraryService) ServerTool {
+	var out output[libraryListOutput]
 	return ServerTool{
 		Toolset: metaLibraries,
 		Tool: mcp.Tool{
@@ -37,6 +43,7 @@ func listLibraries(svc LibraryService) ServerTool {
 				Type:       "object",
 				Properties: map[string]*jsonschema.Schema{},
 			},
+			OutputSchema: out.schema(),
 		},
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			libs, err := svc.List(ctx)
@@ -44,11 +51,11 @@ func listLibraries(svc LibraryService) ServerTool {
 				return failure(ctx, "failed to list libraries: ", err)
 			}
 
-			out := make([]librarySummary, len(libs))
+			summaries := make([]librarySummary, len(libs))
 			for i, lib := range libs {
-				out[i] = librarySummary{ID: lib.ID, Name: lib.Name, MediaType: lib.MediaType}
+				summaries[i] = librarySummary{ID: lib.ID, Name: lib.Name, MediaType: lib.MediaType}
 			}
-			return marshalledResult(out)
+			return out.result(libraryListOutput{Libraries: summaries})
 		},
 	}
 }
@@ -61,7 +68,14 @@ type searchResultItem struct {
 	Duration string `json:"duration,omitempty"`
 }
 
+// searchResultsOutput is search_library's answer: the hits, [] when there are
+// none.
+type searchResultsOutput struct {
+	Results []searchResultItem `json:"results"`
+}
+
 func searchLibrary(svc LibraryService) ServerTool {
+	var out output[searchResultsOutput]
 	return ServerTool{
 		Toolset: metaLibraries,
 		Tool: mcp.Tool{
@@ -81,6 +95,7 @@ func searchLibrary(svc LibraryService) ServerTool {
 				},
 				Required: []string{"libraryId", "query"},
 			},
+			OutputSchema: out.schema(),
 		},
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			libraryID, err := RequiredParam[string](args, "libraryId")
@@ -97,10 +112,6 @@ func searchLibrary(svc LibraryService) ServerTool {
 			if err != nil {
 				return failure(ctx, "search failed: ", err)
 			}
-			if len(hits) == 0 {
-				return textResult(fmt.Sprintf("No results found for %q", query))
-			}
-
 			results := make([]searchResultItem, len(hits))
 			for i, h := range hits {
 				results[i] = searchResultItem{
@@ -111,7 +122,7 @@ func searchLibrary(svc LibraryService) ServerTool {
 					Duration: itemDuration(h.Item),
 				}
 			}
-			return marshalledResult(results)
+			return out.result(searchResultsOutput{Results: results})
 		},
 	}
 }
@@ -134,7 +145,15 @@ func toLibraryItemSummary(it service.Item) libraryItemSummary {
 	}
 }
 
+// libraryItemsOutput is list_library_items' answer: one page of items.
+type libraryItemsOutput struct {
+	Items []libraryItemSummary `json:"items"`
+	Total int                  `json:"total"`
+	Page  int                  `json:"page"`
+}
+
 func listLibraryItems(svc LibraryService) ServerTool {
+	var out output[libraryItemsOutput]
 	return ServerTool{
 		Toolset: metaLibraries,
 		Tool: mcp.Tool{
@@ -155,6 +174,7 @@ func listLibraryItems(svc LibraryService) ServerTool {
 				},
 				Required: []string{"libraryId"},
 			},
+			OutputSchema: out.schema(),
 		},
 		Handler: func(ctx context.Context, req *mcp.CallToolRequest, args map[string]any) (*mcp.CallToolResult, error) {
 			libraryID, err := RequiredParam[string](args, "libraryId")
@@ -173,12 +193,7 @@ func listLibraryItems(svc LibraryService) ServerTool {
 			for _, it := range res.Items {
 				items = append(items, toLibraryItemSummary(it))
 			}
-			out := struct {
-				Items []libraryItemSummary `json:"items"`
-				Total int                  `json:"total"`
-				Page  int                  `json:"page"`
-			}{Items: items, Total: res.Total, Page: res.Page}
-			return marshalledResult(out)
+			return out.result(libraryItemsOutput{Items: items, Total: res.Total, Page: res.Page})
 		},
 	}
 }

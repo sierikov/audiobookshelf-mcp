@@ -35,5 +35,54 @@
     "type": "object"
   },
   "name": "list_library_items",
+  "outputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "items": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "author": {
+              "type": "string"
+            },
+            "duration": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "mediaType": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "mediaType",
+            "title"
+          ],
+          "type": "object"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "page": {
+        "type": "integer"
+      },
+      "total": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "items",
+      "total",
+      "page"
+    ],
+    "type": "object"
+  },
   "title": "List library items"
 }

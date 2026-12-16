@@ -129,8 +129,11 @@ func (s *ItemsWiringSuite) TestGetItemsInProgress() {
 
 	result := s.callTool("get_items_in_progress", map[string]any{})
 
-	var items []inProgressItem
-	s.resultJSON(result, &items)
+	var out struct {
+		Items []inProgressItem `json:"items"`
+	}
+	s.resultJSON(result, &out)
+	items := out.Items
 
 	s.Require().Len(items, 1)
 	s.Equal("Katabasis", items[0].Title)
@@ -146,7 +149,5 @@ func (s *ItemsWiringSuite) TestGetItemsInProgress_Empty() {
 
 	result := s.callTool("get_items_in_progress", map[string]any{})
 
-	var items []inProgressItem
-	s.resultJSON(result, &items)
-	s.Empty(items)
+	assertJSON(s.T(), `{"items":[]}`, result)
 }

@@ -20,5 +20,109 @@
     "type": "object"
   },
   "name": "get_item",
+  "outputSchema": {
+    "additionalProperties": false,
+    "properties": {
+      "author": {
+        "type": "string"
+      },
+      "authors": {
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "description": {
+        "type": "string"
+      },
+      "duration": {
+        "type": "string"
+      },
+      "genres": {
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "id": {
+        "type": "string"
+      },
+      "language": {
+        "type": "string"
+      },
+      "mediaType": {
+        "type": "string"
+      },
+      "narrator": {
+        "type": "string"
+      },
+      "narrators": {
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "numEpisodes": {
+        "type": "integer"
+      },
+      "publishedYear": {
+        "type": "string"
+      },
+      "publisher": {
+        "type": "string"
+      },
+      "series": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "sequence": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": "object"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "subtitle": {
+        "type": "string"
+      },
+      "tags": {
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "null",
+          "array"
+        ]
+      },
+      "title": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "mediaType",
+      "title"
+    ],
+    "type": "object"
+  },
   "title": "Get an item"
 }

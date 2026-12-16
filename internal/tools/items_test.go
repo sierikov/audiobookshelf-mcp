@@ -149,11 +149,11 @@ func TestGetItemsInProgress(t *testing.T) {
 
 	result := call(t, ItemTools(svc), "get_items_in_progress", map[string]any{})
 
-	assertJSON(t, `[
+	assertJSON(t, `{"items":[
 		{"id":"item-1","title":"Katabasis","author":"R.F. Kuang","duration":"12h 0m","progress":"25.0%","timeRemaining":"9h 0m"},
 		{"id":"item-2","title":"Done","duration":"1h 0m","progress":"100.0%"},
 		{"id":"pod-1","title":"Hardcore History","author":"Dan Carlin","progress":""}
-	]`, result)
+	]}`, result)
 }
 
 func TestGetItemsInProgress_PassesLimitAndRendersEmptyList(t *testing.T) {
@@ -162,7 +162,7 @@ func TestGetItemsInProgress_PassesLimitAndRendersEmptyList(t *testing.T) {
 
 	result := call(t, ItemTools(svc), "get_items_in_progress", map[string]any{"limit": float64(5)})
 
-	assertJSON(t, `[]`, result)
+	assertJSON(t, `{"items":[]}`, result)
 }
 
 func TestGetItemsInProgress_Error(t *testing.T) {

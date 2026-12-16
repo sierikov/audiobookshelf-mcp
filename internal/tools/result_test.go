@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"strings"
 	"testing"
@@ -25,6 +26,52 @@ func TestMarshalledResult_KeepsHTML(t *testing.T) {
 	assert.Contains(t, resultText(result), `"<p>A & B</p>"`)
 	assert.NotContains(t, resultText(result), `\u00`)
 	assert.False(t, strings.HasSuffix(resultText(result), "\n"), "no trailing newline")
+}
+
+// sample is a result type for the tests of output.
+type sample struct {
+	Name string   `json:"name"`
+	Tags []string `json:"tags,omitempty"`
+}
+
+func TestOutput_SchemaIsAClosedObject(t *testing.T) {
+	schema := output[sample]{}.schema()
+
+	assert.Equal(t, "object", schema.Type)
+	assert.Contains(t, schema.Properties, "name")
+	assert.Contains(t, schema.Properties, "tags")
+	assert.Equal(t, []string{"name"}, schema.Required)
+	assert.NotNil(t, schema.AdditionalProperties, "the schema refuses properties it doesn't declare")
+}
+
+func TestOutput_SchemaPanicsWhenTheRootIsNotAnObject(t *testing.T) {
+	assert.Panics(t, func() { output[[]sample]{}.schema() })
+}
+
+func TestOutput_ResultGivesTheSameJSONTwice(t *testing.T) {
+	result, err := output[sample]{}.result(sample{Name: "Сапковский <b>&</b>"})
+
+	require.NoError(t, err)
+	assert.False(t, result.IsError)
+	want := `{"name":"Сапковский <b>&</b>"}`
+	assert.Equal(t, want, resultText(result))
+	structured, ok := result.StructuredContent.(json.RawMessage)
+	require.True(t, ok, "structuredContent is %T, want json.RawMessage", result.StructuredContent)
+	assert.Equal(t, want, string(structured))
+}
+
+// withFloat is a result type that can hold a value JSON can't encode.
+type withFloat struct {
+	F float64 `json:"f"`
+}
+
+func TestOutput_ResultOfAValueThatCannotBeEncoded(t *testing.T) {
+	result, err := output[withFloat]{}.result(withFloat{F: math.NaN()})
+
+	require.NoError(t, err)
+	assert.True(t, result.IsError)
+	assert.True(t, strings.HasPrefix(resultText(result), "failed to marshal result: "), resultText(result))
+	assert.Nil(t, result.StructuredContent)
 }
 
 func TestWriteFailure_KeepsHTML(t *testing.T) {

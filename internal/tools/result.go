@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"reflect"
 	"strings"
 
+	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/sierikov/audiobookshelf-mcp/internal/service"
@@ -41,6 +43,43 @@ func marshalledResult(v any) (*mcp.CallToolResult, error) {
 		return errResult("failed to marshal result: " + err.Error())
 	}
 	return textResult(string(data))
+}
+
+// output ties a tool's output schema to the answers its handler gives: both
+// come from T, so the schema can't drift from the answers. A tool declares
+// one, as var out output[T], then sets OutputSchema: out.schema() and
+// answers with out.result(v).
+type output[T any] struct{}
+
+// schema returns the output schema inferred from T. Structs infer as closed
+// objects, and fields with omitempty or omitzero as optional. A T without a
+// schema, or whose schema is not an object, is a programming error, so schema
+// panics: MCP requires an object at the root, and clients fail a call whose
+// structured content is a list.
+func (output[T]) schema() *jsonschema.Schema {
+	s, err := jsonschema.For[T](nil)
+	if err != nil {
+		panic(err)
+	}
+	if s.Type != "object" {
+		panic(fmt.Sprintf("output schema of %s has type %q, want \"object\"", reflect.TypeFor[T](), s.Type))
+	}
+	return s
+}
+
+// result returns the successful answer v twice, as structuredContent and as
+// one text block with the same JSON. Both come from one encoding, so they
+// can't disagree, and the text stays as marshalJSON writes it. go-sdk's own
+// typed tools store a json.RawMessage the same way.
+func (output[T]) result(v T) (*mcp.CallToolResult, error) {
+	data, err := marshalJSON(v)
+	if err != nil {
+		return errResult("failed to marshal result: " + err.Error())
+	}
+	return &mcp.CallToolResult{
+		Content:           []mcp.Content{&mcp.TextContent{Text: string(data)}},
+		StructuredContent: json.RawMessage(data),
+	}, nil
 }
 
 // errResult returns an error tool result (API-level error, not protocol error).
