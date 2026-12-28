@@ -54,4 +54,4 @@ clean:
 	rm -rf dist
 
 snapshot:
-	go run github.com/goreleaser/goreleaser/v2@v2.19.0 release --snapshot --clean
+	go run github.com/goreleaser/goreleaser/v2@v2.20.7 release --snapshot --clean
