@@ -2,15 +2,26 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:best-practices",
-    ":semanticCommits",
-    "schedule:weekly"
+    ":semanticCommits"
   ],
   "timezone": "Europe/Berlin",
+  "schedule": [
+    "* * * * 1"
+  ],
+  "prHourlyLimit": 0,
+  "osvVulnerabilityAlerts": true,
   "postUpdateOptions": [
     "gomodTidy",
     "gomodUpdateImportPaths"
   ],
   "packageRules": [
+    {
+      "description": "One pull request for the Go modules",
+      "matchManagers": [
+        "gomod"
+      ],
+      "groupName": "Go modules"
+    },
     {
       "description": "Update GoReleaser in the release workflow and the Makefile together",
       "matchPackageNames": [
