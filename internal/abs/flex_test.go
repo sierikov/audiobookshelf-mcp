@@ -103,7 +103,8 @@ func TestFlexSeries_ErrorNamesTheBadField(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			var got abs.FlexSeries
-			require.ErrorContains(t, json.Unmarshal([]byte(in), &got), "SeriesRef.name")
+			// Go 1.27 writes the path to a list's field as .0.name, not SeriesRef.name.
+			require.ErrorContains(t, json.Unmarshal([]byte(in), &got), ".name of type string")
 		})
 	}
 }
