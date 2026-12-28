@@ -733,7 +733,7 @@ func TestClean(t *testing.T) {
 		api.EXPECT().ItemCover(mock.Anything, "li_1", 2048).Return(cover, nil).Once() // the default model is pro
 		model, rec := modelAnswering(t, makes)
 
-		got, err := NewCoverArt(api, model).Clean(t.Context(), "li_1", "  remove the store label at the bottom\n", "")
+		got, err := NewCoverArt(api, model).Clean(t.Context(), CleanRequest{ItemID: "li_1", Instructions: "  remove the store label at the bottom\n"})
 
 		require.NoError(t, err)
 		assert.Equal(t, []gemini.Request{{
@@ -762,7 +762,7 @@ func TestClean(t *testing.T) {
 			api.EXPECT().ItemCover(mock.Anything, "li_1", sourceCoverWidth(want)).Return(jpegOf(t, gradient(64, 64)), nil).Once()
 			fake, rec := modelAnswering(t, makes)
 
-			got, err := NewCoverArt(api, fake).Clean(t.Context(), "li_1", "remove the label", model)
+			got, err := NewCoverArt(api, fake).Clean(t.Context(), CleanRequest{ItemID: "li_1", Instructions: "remove the label", Model: model})
 
 			require.NoError(t, err)
 			require.Len(t, rec.all(), 1)
@@ -789,7 +789,7 @@ func TestClean(t *testing.T) {
 				api.EXPECT().ItemCover(mock.Anything, "li_1", tt.width).Return(jpegOf(t, gradient(64, 64)), nil).Once()
 				fake, _ := modelAnswering(t, makes)
 
-				_, err := NewCoverArt(api, fake).Clean(t.Context(), "li_1", "remove the label", tt.model)
+				_, err := NewCoverArt(api, fake).Clean(t.Context(), CleanRequest{ItemID: "li_1", Instructions: "remove the label", Model: tt.model})
 
 				require.NoError(t, err)
 			})
@@ -803,7 +803,7 @@ func TestClean(t *testing.T) {
 		api.EXPECT().ItemCover(mock.Anything, "li_1", 2048).Return(cover, nil).Once()
 		fake, rec := modelAnswering(t, makes)
 
-		_, err := NewCoverArt(api, fake).Clean(t.Context(), "li_1", "remove the label", "")
+		_, err := NewCoverArt(api, fake).Clean(t.Context(), CleanRequest{ItemID: "li_1", Instructions: "remove the label"})
 
 		require.NoError(t, err)
 		require.Len(t, rec.all(), 1)
@@ -815,7 +815,7 @@ func TestClean(t *testing.T) {
 
 	t.Run("an unknown model", func(t *testing.T) {
 		// Strict mocks: nothing is read, and nothing is made.
-		_, err := NewCoverArt(NewMockCoverArtAPI(t), NewMockImageModel(t)).Clean(t.Context(), "li_1", "remove the label", "turbo")
+		_, err := NewCoverArt(NewMockCoverArtAPI(t), NewMockImageModel(t)).Clean(t.Context(), CleanRequest{ItemID: "li_1", Instructions: "remove the label", Model: "turbo"})
 
 		require.ErrorIs(t, err, ErrUnknownModel)
 	})
@@ -825,7 +825,7 @@ func TestClean(t *testing.T) {
 		api.EXPECT().Item(mock.Anything, "li_1").Return(promptItem(), nil)
 		api.EXPECT().ItemCover(mock.Anything, "li_1", 2048).Return(abs.Image{}, &abs.StatusError{StatusCode: 404})
 
-		_, err := NewCoverArt(api, NewMockImageModel(t)).Clean(t.Context(), "li_1", "remove the label", "")
+		_, err := NewCoverArt(api, NewMockImageModel(t)).Clean(t.Context(), CleanRequest{ItemID: "li_1", Instructions: "remove the label"})
 
 		require.ErrorIs(t, err, ErrNoCoverToClean)
 	})
@@ -834,14 +834,14 @@ func TestClean(t *testing.T) {
 		api := NewMockCoverArtAPI(t)
 		api.EXPECT().Item(mock.Anything, "li_1").Return(podcastItem("li_1", "Show", "Host", 3), nil)
 
-		_, err := NewCoverArt(api, NewMockImageModel(t)).Clean(t.Context(), "li_1", "remove the label", "")
+		_, err := NewCoverArt(api, NewMockImageModel(t)).Clean(t.Context(), CleanRequest{ItemID: "li_1", Instructions: "remove the label"})
 
 		require.ErrorIs(t, err, ErrBooksOnly)
 	})
 
 	for _, bad := range []string{"", " \t", "<b>remove</b>", strings.Repeat("a", MaxEditLength+1)} {
 		t.Run(fmt.Sprintf("refuses %.20q before any call", bad), func(t *testing.T) {
-			_, err := NewCoverArt(NewMockCoverArtAPI(t), NewMockImageModel(t)).Clean(t.Context(), "li_1", bad, "")
+			_, err := NewCoverArt(NewMockCoverArtAPI(t), NewMockImageModel(t)).Clean(t.Context(), CleanRequest{ItemID: "li_1", Instructions: bad})
 
 			require.ErrorContains(t, err, "instructions")
 		})
@@ -855,7 +855,7 @@ func TestClean(t *testing.T) {
 			return gemini.Result{}, &gemini.StatusError{Code: 429, Status: "RESOURCE_EXHAUSTED", Message: "Quota exceeded"}
 		})
 
-		got, err := NewCoverArt(api, model).Clean(t.Context(), "li_1", "remove the label", "")
+		got, err := NewCoverArt(api, model).Clean(t.Context(), CleanRequest{ItemID: "li_1", Instructions: "remove the label"})
 
 		require.NoError(t, err)
 		assert.NotEmpty(t, got.Stopped)

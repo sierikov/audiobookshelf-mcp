@@ -439,24 +439,15 @@ func detectChapterBreaks(svc ChapterService) ServerTool {
 }
 
 // progressReporter returns a function that tells the client how much audio a
-// scan has read, as notifications/progress in seconds, or nil when the call
-// carries no progress token. Some clients wait longer for a call that
-// reports progress. A notification that can't be sent is dropped.
+// scan has read, in seconds, or nil when the client didn't ask (see
+// [progressSender]).
 func progressReporter(ctx context.Context, req *mcp.CallToolRequest) func(scanned, total time.Duration) {
-	if req == nil || req.Params == nil || req.Session == nil {
-		return nil
-	}
-	token := req.Params.GetProgressToken()
-	if token == nil {
+	send := progressSender(ctx, req)
+	if send == nil {
 		return nil
 	}
 	return func(scanned, total time.Duration) {
-		_ = req.Session.NotifyProgress(ctx, &mcp.ProgressNotificationParams{
-			ProgressToken: token,
-			Progress:      roundSeconds(scanned),
-			Total:         roundSeconds(total),
-			Message:       "scanned " + FormatClock(scanned) + " of " + FormatClock(total),
-		})
+		send(roundSeconds(scanned), roundSeconds(total), "scanned "+FormatClock(scanned)+" of "+FormatClock(total))
 	}
 }
 

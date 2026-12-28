@@ -217,7 +217,7 @@ func TestClean_APreviewOfTheCurrentCoverThatPanicsStopsBeforeAnySpend(t *testing
 	art := NewCoverArt(api, NewMockImageModel(t)) // a call to the model would fail the test
 	art.preview = func(abs.Image) (abs.Image, error) { panic(decoderPanic{secret: "decoder-secret-text"}) }
 
-	_, err := art.Clean(t.Context(), "li_1", "remove the label", "")
+	_, err := art.Clean(t.Context(), CleanRequest{ItemID: "li_1", Instructions: "remove the label"})
 
 	require.EqualError(t, err, "item li_1: the current cover can't be shown: not an image")
 	assertPanicLogged(t, logs)

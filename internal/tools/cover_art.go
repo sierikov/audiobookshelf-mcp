@@ -178,7 +178,7 @@ func generateCovers(art CoverArtService) ServerTool {
 		Tool: mcp.Tool{
 			Name:  "generate_covers",
 			Title: "Make new covers (paid)",
-			Description: `Make new covers for books with Google's Nano Banana image models. This costs money, billed to the user's Gemini key: about $0.16 a cover with model pro (the default) or about $0.07 with standard; at most 4 covers a call. Before every call, tell the user how many covers you will make, with which model, what that costs, and the exact title and author text each cover will show, and get their yes. Use it only after showing what exists with search_covers (other editions and fan art too, when you can search the web) and offering the user at least three options to pick from. Every cover is made square, as audiobook covers are. ` +
+			Description: `Make new covers for books with Google's Nano Banana image models. This costs money, billed to the user's Gemini key: about $0.16 a cover with model pro (the default) or about $0.07 with standard; at most 4 covers a call. Before every call, tell the user how many covers you will make, with which model, what that costs, and the exact title and author text each cover will show, and get their yes. Apps that can show a form then also ask the user themselves, with the price, and nothing is made or spent unless the user accepts. Use it only after showing what exists with search_covers (other editions and fan art too, when you can search the web) and offering the user at least three options to pick from. Every cover is made square, as audiobook covers are. ` +
 				`covers lists the covers to make, each for one book in one style; give the same book more than once to try several styles. ` +
 				`For a series, propose about three styles in words, make one sample per style for one book, let the user pick, then make the rest in the picked style with referenceImageId set to the picked sample, so the series stays consistent. A series whose existing covers the user likes can use one of them as the reference with referenceItemId. ` +
 				`premise is one or two sentences on the setting and the opening situation: never plot outcomes, twists, deaths or endings. ` +
@@ -253,15 +253,17 @@ func generateCovers(art CoverArtService) ServerTool {
 				titleText = true // the default, which the schema says
 			}
 
-			res, err := art.Generate(ctx, service.GenerateRequest{
-				Covers: covers, Model: service.CoverModel(model), TitleText: titleText,
-				ReferenceImageID: stringArg(args, "referenceImageId"), ReferenceItemID: stringArg(args, "referenceItemId"),
-			})
-			if err != nil {
-				return failure(ctx, generateCoversFailure, err)
-			}
-
-			return coverArtResult(res)
+			return paidCall{
+				tool: "generate_covers", failure: generateCoversFailure,
+				question: func(q service.CoverQuote) string { return generateQuestion(q, titleText) },
+				run: func(hooks service.CoverHooks) (service.CoverArtResult, error) {
+					return art.Generate(ctx, service.GenerateRequest{
+						Covers: covers, Model: service.CoverModel(model), TitleText: titleText,
+						ReferenceImageID: stringArg(args, "referenceImageId"), ReferenceItemID: stringArg(args, "referenceItemId"),
+						CoverHooks: hooks,
+					})
+				},
+			}.do(ctx, req)
 		},
 	}
 }
@@ -275,7 +277,7 @@ func cleanCover(art CoverArtService) ServerTool {
 		Tool: mcp.Tool{
 			Name:  "clean_cover",
 			Title: "Clean a cover (paid)",
-			Description: `Clean a book's current cover with Google's Nano Banana image models, for example to remove a watermark or a store label, keeping the rest. This costs money, billed to the user's Gemini key: about $0.16 with model pro (the default) or about $0.07 with standard; tell the user and get their yes first. Offer a cleaning as one of at least three options after showing what exists with search_covers, not as the only fix. ` +
+			Description: `Clean a book's current cover with Google's Nano Banana image models, for example to remove a watermark or a store label, keeping the rest. This costs money, billed to the user's Gemini key: about $0.16 with model pro (the default) or about $0.07 with standard; tell the user and get their yes first. Apps that can show a form then also ask the user themselves, with the price, and nothing is made or spent unless the user accepts. Offer a cleaning as one of at least three options after showing what exists with search_covers, not as the only fix. ` +
 				`instructions says what to change, such as "remove the store label at the bottom"; the rest of the cover is meant to stay as it is, and the cleaned cover is square, as audiobook covers are, with the background extended so that nothing is cut off or stretched. When instructions add, move or restyle text, spell out each line and where it goes, such as which word sits small above a bar and which goes large under it. ` +
 				`The result is as for generate_covers: a JSON text block followed by the current cover and the cleaned one as images, meant for the user, and the images note says which is which. ` +
 				`Image models can misspell, drop or repeat words, so read every word on the cleaned cover and compare it with the current cover and any text your instructions add. If a word is wrong, missing or doubled, tell the user and don't offer the cover. Set the cleaned cover only after the user has seen it next to the old one and said yes, by calling set_cover with its imageId; if the user's app doesn't show these images, don't set it, and use get_cover_prompt instead. ` +
@@ -308,12 +310,15 @@ func cleanCover(art CoverArtService) ServerTool {
 
 			model, _ := OptionalParam[string](args, "model")
 
-			res, err := art.Clean(ctx, itemID, instructions, service.CoverModel(model))
-			if err != nil {
-				return failure(ctx, cleanCoverFailure, err)
-			}
-
-			return coverArtResult(res)
+			return paidCall{
+				tool: "clean_cover", failure: cleanCoverFailure,
+				question: func(q service.CoverQuote) string { return cleanQuestion(q, instructions) },
+				run: func(hooks service.CoverHooks) (service.CoverArtResult, error) {
+					return art.Clean(ctx, service.CleanRequest{
+						ItemID: itemID, Instructions: instructions, Model: service.CoverModel(model), CoverHooks: hooks,
+					})
+				},
+			}.do(ctx, req)
 		},
 	}
 }

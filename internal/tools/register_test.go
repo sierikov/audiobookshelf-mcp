@@ -448,7 +448,7 @@ func TestRegister_ValidCallsReachTheServices(t *testing.T) {
 			}, `"source":"gemini"`},
 		{"clean_cover", map[string]any{"itemId": "li_1", "instructions": "remove the store label", "model": "standard"},
 			func(s Services) {
-				s.CoverArt.(*MockCoverArtService).EXPECT().Clean(mock.Anything, "li_1", "remove the store label", service.CoverModelStandard).
+				s.CoverArt.(*MockCoverArtService).EXPECT().Clean(mock.Anything, service.CleanRequest{ItemID: "li_1", Instructions: "remove the store label", Model: service.CoverModelStandard}).
 					Return(service.CoverArtResult{}, nil)
 			}, `"source":"gemini"`},
 	}

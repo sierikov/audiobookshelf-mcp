@@ -30,6 +30,14 @@ const (
 	CoverModelStandard CoverModel = "standard"
 )
 
+// coverPrices is about what one cover costs with each model, in US dollars, for
+// a [CoverQuote]. What a call did cost is worked out from its tokens instead,
+// see [Spend].
+var coverPrices = map[CoverModel]float64{
+	CoverModelPro:      0.16,
+	CoverModelStandard: 0.07,
+}
+
 // imageModel is the image model m names, and the empty one is Pro. Any other
 // value is an [ErrUnknownModel] error.
 func (m CoverModel) imageModel() (gemini.Model, error) {
@@ -67,6 +75,47 @@ type GenerateRequest struct {
 	TitleText        bool
 	ReferenceImageID string
 	ReferenceItemID  string
+	CoverHooks
+}
+
+// CleanRequest asks [CoverArt.Clean] to change the current cover of the book
+// ItemID with Model as Instructions say, such as "remove the store label at the
+// bottom", which are required.
+type CleanRequest struct {
+	ItemID       string
+	Instructions string
+	Model        CoverModel
+	CoverHooks
+}
+
+// CoverHooks let the caller of [CoverArt.Generate] or [CoverArt.Clean] follow
+// the call. Either may be nil.
+type CoverHooks struct {
+	// Confirm is called once, after every check and before the first request
+	// to the image model, so before anything is spent. If it returns an
+	// error, nothing is made and the call returns that error.
+	Confirm func(CoverQuote) error
+	// Progress is told how many of the covers are finished, made or not:
+	// none as the requests start, then each one, one call at a time.
+	Progress func(done, total int)
+}
+
+// CoverQuote is what a call is about to make: Covers, in the order asked, with
+// Model, which is never empty. EstimatedUSD is about what they all cost, in US
+// dollars.
+type CoverQuote struct {
+	Model        CoverModel
+	Covers       []QuotedCover
+	EstimatedUSD float64
+}
+
+// QuotedCover is a cover about to be made. Book is the book's title in
+// Audiobookshelf. ShownTitle is the title text the cover shows in its place,
+// and "" when it shows that title or no text. Style is "" for a cleaned cover.
+type QuotedCover struct {
+	Book       string
+	ShownTitle string
+	Style      string
 }
 
 // CurrentCover is a book's cover as it is, to show next to the new ones. Image

@@ -201,7 +201,7 @@ func TestGenerateCovers_Description(t *testing.T) {
 		"Make new covers for books with Google's Nano Banana image models. " +
 			"This costs money, billed to the user's Gemini key: about $0.16 a cover with model pro (the default) or about $0.07 with standard; at most 4 covers a call. " +
 			"Before every call, tell the user how many covers you will make, with which model, what that costs, and the exact title and author text each cover will show, and get their yes.",
-		"and get their yes. Use it only after showing what exists with search_covers (other editions and fan art too, when you can search the web) " +
+		"and get their yes. Apps that can show a form then also ask the user themselves, with the price, and nothing is made or spent unless the user accepts. Use it only after showing what exists with search_covers (other editions and fan art too, when you can search the web) " +
 			"and offering the user at least three options to pick from. Every cover is made square, as audiobook covers are. covers lists the covers to make",
 		"For a series, propose about three styles in words, make one sample per style for one book, let the user pick, " +
 			"then make the rest in the picked style with referenceImageId set to the picked sample, so the series stays consistent. " +
@@ -232,6 +232,7 @@ func TestCleanCover_Description(t *testing.T) {
 		"for example to remove a watermark or a store label, keeping the rest. "+
 		"This costs money, billed to the user's Gemini key: about $0.16 with model pro (the default) or about $0.07 with standard; "+
 		"tell the user and get their yes first. "+
+		"Apps that can show a form then also ask the user themselves, with the price, and nothing is made or spent unless the user accepts. "+
 		"Offer a cleaning as one of at least three options after showing what exists with search_covers, not as the only fix. "+
 		"instructions says what to change")
 	// A cleaned cover is square, whatever the library says.
@@ -646,7 +647,7 @@ func TestCleanCover_PassesTheModelThrough(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			art := NewMockCoverArtService(t)
-			art.EXPECT().Clean(mock.Anything, "li_1", "remove the label", tt.want).Return(service.CoverArtResult{}, nil)
+			art.EXPECT().Clean(mock.Anything, service.CleanRequest{ItemID: "li_1", Instructions: "remove the label", Model: tt.want}).Return(service.CoverArtResult{}, nil)
 
 			result := call(t, CoverArtTools(art), "clean_cover", tt.args)
 
@@ -657,7 +658,7 @@ func TestCleanCover_PassesTheModelThrough(t *testing.T) {
 
 func TestCleanCover_Result(t *testing.T) {
 	art := NewMockCoverArtService(t)
-	art.EXPECT().Clean(mock.Anything, "li_1", "remove the store label at the bottom", service.CoverModel("")).Return(service.CoverArtResult{
+	art.EXPECT().Clean(mock.Anything, service.CleanRequest{ItemID: "li_1", Instructions: "remove the store label at the bottom"}).Return(service.CoverArtResult{
 		Current: []service.CurrentCover{{ItemID: "li_1", Title: "Holly", Image: &abs.Image{Data: []byte("current"), MIMEType: "image/jpeg"}}},
 		Covers: []service.NewCover{{
 			ItemID: "li_1", Title: "Holly", ImageID: "gen_0123456789abcdef",
@@ -684,7 +685,7 @@ func TestCleanCover_Result(t *testing.T) {
 
 func TestCleanCover_Stopped(t *testing.T) {
 	art := NewMockCoverArtService(t)
-	art.EXPECT().Clean(mock.Anything, "li_1", "remove the label", service.CoverModel("")).Return(service.CoverArtResult{
+	art.EXPECT().Clean(mock.Anything, service.CleanRequest{ItemID: "li_1", Instructions: "remove the label"}).Return(service.CoverArtResult{
 		Current: []service.CurrentCover{{ItemID: "li_1", Title: "Holly", Image: &abs.Image{Data: []byte("current"), MIMEType: "image/jpeg"}}},
 		Covers:  []service.NewCover{{ItemID: "li_1", Title: "Holly", Problem: "not made: the call stopped"}},
 		Stopped: "Google refused more images (HTTP 402).",
@@ -700,7 +701,7 @@ func TestCleanCover_Stopped(t *testing.T) {
 
 func TestCleanCover_Error(t *testing.T) {
 	art := NewMockCoverArtService(t)
-	art.EXPECT().Clean(mock.Anything, "li_1", "remove the label", service.CoverModel("")).
+	art.EXPECT().Clean(mock.Anything, service.CleanRequest{ItemID: "li_1", Instructions: "remove the label"}).
 		Return(service.CoverArtResult{}, fmt.Errorf("item li_1: %w", service.ErrNoCoverToClean))
 
 	result := call(t, CoverArtTools(art), "clean_cover", map[string]any{"itemId": "li_1", "instructions": "remove the label"})

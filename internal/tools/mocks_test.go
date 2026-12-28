@@ -2370,8 +2370,8 @@ func (_m *MockCoverArtService) EXPECT() *MockCoverArtService_Expecter {
 }
 
 // Clean provides a mock function for the type MockCoverArtService
-func (_mock *MockCoverArtService) Clean(ctx context.Context, itemID string, instructions string, model service.CoverModel) (service.CoverArtResult, error) {
-	ret := _mock.Called(ctx, itemID, instructions, model)
+func (_mock *MockCoverArtService) Clean(ctx context.Context, r service.CleanRequest) (service.CoverArtResult, error) {
+	ret := _mock.Called(ctx, r)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Clean")
@@ -2379,16 +2379,16 @@ func (_mock *MockCoverArtService) Clean(ctx context.Context, itemID string, inst
 
 	var r0 service.CoverArtResult
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, service.CoverModel) (service.CoverArtResult, error)); ok {
-		return returnFunc(ctx, itemID, instructions, model)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, service.CleanRequest) (service.CoverArtResult, error)); ok {
+		return returnFunc(ctx, r)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, service.CoverModel) service.CoverArtResult); ok {
-		r0 = returnFunc(ctx, itemID, instructions, model)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, service.CleanRequest) service.CoverArtResult); ok {
+		r0 = returnFunc(ctx, r)
 	} else {
 		r0 = ret.Get(0).(service.CoverArtResult)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, service.CoverModel) error); ok {
-		r1 = returnFunc(ctx, itemID, instructions, model)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, service.CleanRequest) error); ok {
+		r1 = returnFunc(ctx, r)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -2402,36 +2402,24 @@ type MockCoverArtService_Clean_Call struct {
 
 // Clean is a helper method to define mock.On call
 //   - ctx context.Context
-//   - itemID string
-//   - instructions string
-//   - model service.CoverModel
-func (_e *MockCoverArtService_Expecter) Clean(ctx interface{}, itemID interface{}, instructions interface{}, model interface{}) *MockCoverArtService_Clean_Call {
-	return &MockCoverArtService_Clean_Call{Call: _e.mock.On("Clean", ctx, itemID, instructions, model)}
+//   - r service.CleanRequest
+func (_e *MockCoverArtService_Expecter) Clean(ctx interface{}, r interface{}) *MockCoverArtService_Clean_Call {
+	return &MockCoverArtService_Clean_Call{Call: _e.mock.On("Clean", ctx, r)}
 }
 
-func (_c *MockCoverArtService_Clean_Call) Run(run func(ctx context.Context, itemID string, instructions string, model service.CoverModel)) *MockCoverArtService_Clean_Call {
+func (_c *MockCoverArtService_Clean_Call) Run(run func(ctx context.Context, r service.CleanRequest)) *MockCoverArtService_Clean_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
+		var arg1 service.CleanRequest
 		if args[1] != nil {
-			arg1 = args[1].(string)
-		}
-		var arg2 string
-		if args[2] != nil {
-			arg2 = args[2].(string)
-		}
-		var arg3 service.CoverModel
-		if args[3] != nil {
-			arg3 = args[3].(service.CoverModel)
+			arg1 = args[1].(service.CleanRequest)
 		}
 		run(
 			arg0,
 			arg1,
-			arg2,
-			arg3,
 		)
 	})
 	return _c
@@ -2442,7 +2430,7 @@ func (_c *MockCoverArtService_Clean_Call) Return(coverArtResult service.CoverArt
 	return _c
 }
 
-func (_c *MockCoverArtService_Clean_Call) RunAndReturn(run func(ctx context.Context, itemID string, instructions string, model service.CoverModel) (service.CoverArtResult, error)) *MockCoverArtService_Clean_Call {
+func (_c *MockCoverArtService_Clean_Call) RunAndReturn(run func(ctx context.Context, r service.CleanRequest) (service.CoverArtResult, error)) *MockCoverArtService_Clean_Call {
 	_c.Call.Return(run)
 	return _c
 }

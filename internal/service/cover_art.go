@@ -98,9 +98,10 @@ type keptImage struct {
 }
 
 // coverJob is one cover to make: the request for the model and the book and
-// style it is for.
+// style it is for. shownTitle is as in [QuotedCover].
 type coverJob struct {
 	itemID, title, style string
+	shownTitle           string
 	req                  gemini.Request
 }
 
@@ -130,7 +131,7 @@ func NewCoverArt(api CoverArtAPI, model ImageModel) *CoverArt {
 // before any image is made, the reference book's cover is read, at
 // [sourceCoverWidth] for the model ([ErrNoReferenceCover] when it has none),
 // and each book once with its current cover. An error there, or an item that
-// is not a book ([ErrBooksOnly]), fails the call.
+// is not a book ([ErrBooksOnly]), fails the call. r.Confirm comes last.
 //
 // A cover that is not made has a Problem and does not fail the call: Google
 // refused it, it timed out or Google answered with an error status. The first
@@ -169,12 +170,15 @@ func (a *CoverArt) Generate(ctx context.Context, r GenerateRequest) (CoverArtRes
 			Images:      refs,
 			AspectRatio: squareRatio,
 		}}
+		if r.TitleText {
+			jobs[i].shownTitle = c.Title
+		}
 	}
-	return a.makeCovers(ctx, current, jobs)
+	return a.makeCovers(ctx, r.Model, current, jobs, r.CoverHooks)
 }
 
-// Clean has the image model that model names (empty is Pro) change a book's
-// current cover as instructions say, keeping the rest, with the prompt
+// Clean has the image model that r.Model names (empty is Pro) change a book's
+// current cover as r.Instructions say, keeping the rest, with the prompt
 // [editCoverPrompt] writes and the cover at [sourceCoverWidth] for the model,
 // 2048 px for Pro and 1024 px for the standard one. The cleaned cover is square
 // ([squareRatio]), whatever the shape of the cover it starts from: that is both
@@ -183,15 +187,15 @@ func (a *CoverArt) Generate(ctx context.Context, r GenerateRequest) (CoverArtRes
 // model empty, "pro" or "standard" ([ErrUnknownModel]); both are checked before
 // any call. An item that is not a book is an [ErrBooksOnly] error, and a book
 // without a cover an [ErrNoCoverToClean] error; so is a cover that can't be
-// previewed, and nothing is spent on it. The result has the current cover, as a
-// preview, and the cleaned one; a cleaning that is not made or stops is
-// reported as for [CoverArt.Generate].
-func (a *CoverArt) Clean(ctx context.Context, itemID, instructions string, model CoverModel) (CoverArtResult, error) {
-	instructions = strings.TrimSpace(instructions)
+// previewed, and nothing is spent on it. r.Confirm comes after all of that. The
+// result has the current cover, as a preview, and the cleaned one; a cleaning
+// that is not made or stops is reported as for [CoverArt.Generate].
+func (a *CoverArt) Clean(ctx context.Context, r CleanRequest) (CoverArtResult, error) {
+	itemID, instructions := r.ItemID, strings.TrimSpace(r.Instructions)
 	if reason := badValue("instructions", instructions, MaxEditLength); reason != "" {
 		return CoverArtResult{}, errors.New(reason)
 	}
-	imageModel, err := model.imageModel()
+	imageModel, err := r.Model.imageModel()
 	if err != nil {
 		return CoverArtResult{}, err
 	}
@@ -220,7 +224,7 @@ func (a *CoverArt) Clean(ctx context.Context, itemID, instructions string, model
 		Model: imageModel, Prompt: editCoverPrompt(instructions), Images: []gemini.Image{gemini.Image(cover)},
 		AspectRatio: squareRatio,
 	}}
-	return a.makeCovers(ctx, []CurrentCover{{ItemID: itemID, Title: title, Image: &shown}}, []coverJob{job})
+	return a.makeCovers(ctx, r.Model, []CurrentCover{{ItemID: itemID, Title: title, Image: &shown}}, []coverJob{job}, r.CoverHooks)
 }
 
 // Set uploads the made image imageID as the cover of the book itemID, in place
@@ -331,17 +335,29 @@ func (a *CoverArt) readBooks(ctx context.Context, covers []NewCoverRequest) (map
 	return books, current, nil
 }
 
-// makeCovers makes the covers of jobs, all at once, and returns them, in the
-// order of jobs, after current and with the spend. The requests share a
+// makeCovers makes the covers of jobs with model, all at once, and returns
+// them, in the order of jobs, after current and with the spend. It is the only
+// place that spends money, so it asks hooks.Confirm first. The requests share a
 // context that the first error that stops a batch cancels, with that error as
 // the cause, which Stopped then describes. If ctx ends, its error is returned.
-func (a *CoverArt) makeCovers(ctx context.Context, current []CurrentCover, jobs []coverJob) (CoverArtResult, error) {
+func (a *CoverArt) makeCovers(
+	ctx context.Context, model CoverModel, current []CurrentCover, jobs []coverJob, hooks CoverHooks,
+) (CoverArtResult, error) {
+	if hooks.Confirm != nil {
+		if err := hooks.Confirm(quoteCovers(model, jobs)); err != nil {
+			return CoverArtResult{}, err
+		}
+	}
+	finished := countCovers(len(jobs), hooks.Progress)
 	run, stop := context.WithCancelCause(ctx)
 	defer stop(nil)
 	covers := make([]NewCover, len(jobs))
 	var wg sync.WaitGroup
 	for i, j := range jobs {
-		wg.Go(func() { covers[i] = a.makeCover(ctx, run, stop, j) })
+		wg.Go(func() {
+			covers[i] = a.makeCover(ctx, run, stop, j)
+			finished()
+		})
 	}
 	wg.Wait()
 	if err := ctx.Err(); err != nil {
@@ -352,6 +368,34 @@ func (a *CoverArt) makeCovers(ctx context.Context, current []CurrentCover, jobs 
 		out.Stopped = stoppedMessage(status)
 	}
 	return out, nil
+}
+
+// quoteCovers is the quote for making jobs with model; the empty one is Pro.
+func quoteCovers(model CoverModel, jobs []coverJob) CoverQuote {
+	q := CoverQuote{Model: cmp.Or(model, CoverModelPro), Covers: make([]QuotedCover, len(jobs))}
+	for i, j := range jobs {
+		q.Covers[i] = QuotedCover{Book: j.title, ShownTitle: j.shownTitle, Style: j.style}
+	}
+	q.EstimatedUSD = float64(len(jobs)) * coverPrices[q.Model]
+	return q
+}
+
+// countCovers reports that none of total covers are finished, and returns a
+// function that counts one more and reports that, one call at a time. report
+// may be nil.
+func countCovers(total int, report func(done, total int)) func() {
+	if report == nil {
+		return func() {}
+	}
+	report(0, total)
+	var mu sync.Mutex
+	done := 0
+	return func() {
+		mu.Lock()
+		defer mu.Unlock()
+		done++
+		report(done, total)
+	}
 }
 
 // makeCover makes one cover with a request under run, and counts what it

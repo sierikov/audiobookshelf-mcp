@@ -70,7 +70,7 @@ type CoversService interface {
 // has a Gemini API key; [Services].CoverArt is nil otherwise.
 type CoverArtService interface {
 	Generate(ctx context.Context, r service.GenerateRequest) (service.CoverArtResult, error)
-	Clean(ctx context.Context, itemID, instructions string, model service.CoverModel) (service.CoverArtResult, error)
+	Clean(ctx context.Context, r service.CleanRequest) (service.CoverArtResult, error)
 	Set(ctx context.Context, itemID, imageID string) (service.CoverSet, error)
 }
 
