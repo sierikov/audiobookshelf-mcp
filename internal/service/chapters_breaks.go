@@ -286,7 +286,7 @@ func (s *Chapters) scan(ctx context.Context, ffmpeg string, files []audioPart, w
 	}
 	defer proxy.close()
 
-	segs := splitAtFiles(windows, files, detectMin)
+	segs := splitAtFiles(windows, files, minSilence)
 	found := make([][]foundPause, len(segs))
 	progress := newScanProgress(segs, r.Progress)
 	finished, stopped, err := runInOrder(ctx, len(segs), maxFFmpegRuns, budget, func(ctx context.Context, i int) error {

@@ -136,9 +136,9 @@ func TestSplitAtFiles(t *testing.T) {
 
 func TestSplitAtFiles_LeavesOutWhatIsShorterThanASilence(t *testing.T) {
 	assert.Equal(t, []segment{{file: 1, offset: 0, length: sec(60)}},
-		splitAtFiles([]Span{span(239.8, 300)}, threeFiles(), detectMin), "0.2 s of file 1 is left out")
+		splitAtFiles([]Span{span(239.8, 300)}, threeFiles(), minSilence), "0.2 s of file 1 is left out")
 	assert.Equal(t, []segment{{file: 0, offset: sec(239), length: sec(1)}, {file: 1, offset: 0, length: sec(60)}},
-		splitAtFiles([]Span{span(239, 300)}, threeFiles(), detectMin), "1 s of file 1 can hold half a pause")
+		splitAtFiles([]Span{span(239, 300)}, threeFiles(), minSilence), "1 s of file 1 can hold half a pause")
 }
 
 func TestJoinAcrossFiles(t *testing.T) {

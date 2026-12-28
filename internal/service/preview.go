@@ -149,5 +149,5 @@ func boxAverage(src image.Image, r image.Rectangle) color.RGBA {
 
 // to8 is the 8 bits of a 16-bit channel value that matter.
 func to8(v uint64) uint8 {
-	return uint8(min(v, 0xffff) >> 8) //nolint:gosec // at most 0xff
+	return uint8(min(v, 0xffff) >> 8)
 }

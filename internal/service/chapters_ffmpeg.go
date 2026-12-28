@@ -60,11 +60,11 @@ func isExecutable(path string) bool {
 	return err == nil && info.Mode().IsRegular() && info.Mode().Perm()&0o111 != 0
 }
 
-// detectMin is the shortest silence silencedetect reports. It is shorter
+// minSilence is the shortest silence silencedetect reports. It is shorter
 // than any minPause, so that the two halves of a pause that a file cut splits
 // are both found and can be joined; the joined pauses are then held to
 // minPause.
-const detectMin = 300 * time.Millisecond
+const minSilence = 300 * time.Millisecond
 
 // readTimeout is how long ffmpeg waits on a stalled read before it gives up,
 // in microseconds, as its -rw_timeout takes it.
@@ -72,11 +72,11 @@ const readTimeout = "30000000"
 
 // ffmpegArgs returns the arguments that run silencedetect on length of the
 // audio at input, starting offset into it, for silences of at least
-// [detectMin]. input is the loopback proxy's address, which holds no token:
+// [minSilence]. input is the loopback proxy's address, which holds no token:
 // the command line is visible to every process on the machine. A read that
 // stalls for [readTimeout] fails the run.
 func ffmpegArgs(input string, offset, length time.Duration, noiseDB float64) []string {
-	filter := "silencedetect=noise=" + strconv.FormatFloat(noiseDB, 'f', -1, 64) + "dB:d=" + ffmpegSeconds(detectMin)
+	filter := "silencedetect=noise=" + strconv.FormatFloat(noiseDB, 'f', -1, 64) + "dB:d=" + ffmpegSeconds(minSilence)
 	return []string{
 		"-hide_banner", "-nostats", "-nostdin",
 		"-rw_timeout", readTimeout, "-ss", ffmpegSeconds(offset), "-t", ffmpegSeconds(length), "-i", input,
