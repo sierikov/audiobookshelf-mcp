@@ -153,7 +153,7 @@ func TestServerJSONListsTheGeminiKey(t *testing.T) {
 			require.NotNil(t, v.IsSecret)
 			assert.False(t, *v.IsRequired)
 			assert.True(t, *v.IsSecret)
-			assert.Equal(t, "Gemini API key for making new covers (paid, about $0.07 to $0.16 a cover); not needed after running setup", v.Description)
+			assert.Equal(t, "Optional: Gemini API key for making new covers (paid, about $0.07 to $0.16 a cover); not needed after running setup", v.Description)
 		}
 	}
 	assert.True(t, found, "server.json lists %s for the npm package", geminiKeyEnv)
