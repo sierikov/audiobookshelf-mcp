@@ -39,7 +39,7 @@ const (
 )
 
 // NewClient creates a client for the Audiobookshelf instance at baseURL,
-// authenticating with the given API token. The client follows no redirect: the
+// authenticating with the given API key. The client follows no redirect: the
 // token is meant for the server the user named alone, so a 3xx answer is a
 // [*RedirectError], the place it points to is never asked, and a write is
 // never sent again to another address.

@@ -45,7 +45,7 @@
 //
 // The default toolsets are strictly read-only, and every read tool carries the
 // ReadOnlyHint annotation. Three opt-in toolsets write. The chapters and
-// metadata toolsets need an API token whose user has the Update permission,
+// metadata toolsets need an API key whose user has the Update permission,
 // and the covers toolset one whose user has both the Update and the Upload
 // permission, because Audiobookshelf asks for both to set a cover; none needs
 // admin.

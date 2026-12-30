@@ -179,7 +179,7 @@ func TestRun_InteractiveHappyPath(t *testing.T) {
 	assert.Equal(t, config.Config{URL: "https://abs.example", Token: "secret", Toolsets: editingOn}, f.saved(t))
 	assert.Equal(t, []verifyCall{{"https://abs.example", "secret"}}, f.verify.calls)
 	assert.Contains(t, out, "Audiobookshelf URL: ")
-	assert.Contains(t, out, "API token (Settings → Users → your user → API Token): ")
+	assert.Contains(t, out, "Audiobookshelf API key (Settings → API Keys): ")
 	assert.Contains(t, out, "Connected to https://abs.example as artem, 1 library.")
 	assert.Contains(t, out, "Turn on the tools that edit your library (chapters, genres, tags, descriptions, series, covers)? [y/N]: ")
 	assert.Contains(t, out, "Gemini API key for made covers (paid: about $0.07 to $0.16 a cover; Enter to skip, \"none\" to remove): ")
@@ -232,7 +232,7 @@ func TestRun_KeepsSavedValuesOnEnter(t *testing.T) {
 	assert.Equal(t, []verifyCall{{testURL, "saved-token"}}, f.verify.calls)
 	assert.Empty(t, f.gemini.keys, "a key that is kept is not checked again")
 	assert.Contains(t, out, "Audiobookshelf URL [https://abs.example]: ")
-	assert.Contains(t, out, "API token (Settings → Users → your user → API Token), Enter keeps the saved one: ")
+	assert.Contains(t, out, "Audiobookshelf API key (Settings → API Keys), Enter keeps the saved one: ")
 	assert.Contains(t, out, "? [Y/n]: ")
 	assert.Contains(t, out, `Enter to keep the saved key, "none" to remove): `)
 	assert.Len(t, f.a.added, 1)
@@ -251,7 +251,7 @@ func TestRun_FlagsReplaceSavedValues(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, config.Config{URL: "https://new.example", Token: "new-token", Toolsets: []string{"all"}}, f.saved(t))
 	assert.NotContains(t, out, "Audiobookshelf URL")
-	assert.NotContains(t, out, "API token")
+	assert.NotContains(t, out, "Audiobookshelf API key")
 }
 
 func TestRun_BadURLScheme(t *testing.T) {
@@ -279,7 +279,7 @@ func TestRun_YesNeedsAURLAndAToken(t *testing.T) {
 
 		_, err := f.run(t, "", Options{URL: testURL, Yes: true})
 
-		require.EqualError(t, err, "an API token is required")
+		require.EqualError(t, err, "an Audiobookshelf API key is required")
 		assert.Empty(t, f.verify.calls)
 	})
 }
@@ -918,7 +918,7 @@ func TestRun_YesWithFlags(t *testing.T) {
 	assert.Equal(t, config.Config{URL: testURL, Token: testToken}, f.saved(t))
 	assert.Equal(t, []agents.Entry{testEntry}, f.a.added)
 	assert.Equal(t, []agents.Entry{testEntry}, f.b.added)
-	for _, prompt := range []string{"Audiobookshelf URL", "API token", "[y/N]", "[Y/n]", "Gemini API key", "Press Enter", "1. Fake A"} {
+	for _, prompt := range []string{"Audiobookshelf URL", "Audiobookshelf API key", "[y/N]", "[Y/n]", "Gemini API key", "Press Enter", "1. Fake A"} {
 		assert.NotContains(t, out, prompt)
 	}
 	assert.Contains(t, out, "Saved settings to ")
@@ -1242,6 +1242,7 @@ func TestVerifyWith_ShortensLongErrors(t *testing.T) {
 	msg := err.Error()
 	assert.LessOrEqual(t, len(msg), 304)
 	assert.True(t, strings.HasPrefix(msg, "checking the token: ABS API 404: not found. "), msg)
+	assert.NotContains(t, msg, "API key", "only a 401 gets the hint")
 	assert.True(t, strings.HasSuffix(msg, "…"), msg)
 	assert.True(t, utf8.ValidString(msg))
 	assert.NotContains(t, msg, testToken[:5], "no part of the token survives the cut")
@@ -1307,6 +1308,7 @@ func TestVerifyWith(t *testing.T) {
 		_, err := VerifyWith(t.Context(), srv.URL, "wrong-token")
 
 		require.ErrorContains(t, err, "401")
+		require.ErrorContains(t, err, "create an API key under Settings → API Keys")
 		assert.NotContains(t, err.Error(), "wrong-token")
 	})
 	t.Run("a redirect is reported with where it leads, and not followed", func(t *testing.T) {

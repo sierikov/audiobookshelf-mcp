@@ -382,7 +382,7 @@ type AudibleChapter struct {
 	Title         string `json:"title"`
 }
 
-// User is the Audiobookshelf account behind the API token.
+// User is the Audiobookshelf account behind the API key.
 type User struct {
 	ID          string          `json:"id"`
 	Username    string          `json:"username"`

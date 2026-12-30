@@ -77,8 +77,9 @@ func errResult(msg string) (*mcp.CallToolResult, error) {
 // What to do when Audiobookshelf refuses a call with a 401 or a 403, which
 // failure puts on the last line of the tool error.
 const (
-	tokenRefusedHint = "The Audiobookshelf token was refused; run audiobookshelf-mcp setup to set a new one."
-	permissionHint   = "The Audiobookshelf user lacks a permission this needs (such as Update, Upload or Delete); " +
+	tokenRefusedHint = "Audiobookshelf refused the API key. Audiobookshelf 3 no longer takes the old per-user API token: " +
+		"an admin can create an API key under Settings → API Keys; then run audiobookshelf-mcp setup to save it."
+	permissionHint = "The Audiobookshelf user lacks a permission this needs (such as Update, Upload or Delete); " +
 		"an admin can grant it under Settings → Users."
 )
 

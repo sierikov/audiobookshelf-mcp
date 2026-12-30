@@ -42,7 +42,7 @@ The Go bin directory (`$(go env GOPATH)/bin`, or `$GOBIN` if you set it) must be
 
 `setup` asks for:
 
-1. Your Audiobookshelf URL and API token (Settings → Users → your user → **API Token**). The token is hidden as you type. `setup` checks them and prints `Connected to … as …`.
+1. Your Audiobookshelf URL and API key (see [Get an API key](#get-an-api-key)). The key is hidden as you type. `setup` checks them and prints `Connected to … as …`.
 2. Whether to turn on the tools that edit your library (chapters, genres, tags, descriptions, series, covers). The default is no. Yes also turns on `browse`, which finds the series and authors those tools work on.
 3. If `covers` is on: a Gemini API key, to make new covers (paid, about $0.07 to $0.16 a cover; see [Made covers](#made-covers)). It is hidden as you type. `setup` checks it with Google. Press Enter to skip it, or to keep the saved one, and type `none` to remove the saved one.
 4. Which of the agents it found to add the server to. Press Enter for all of them.
@@ -67,12 +67,20 @@ Restart your agent, then ask it about your library. If you configured Claude Cod
 | Flag | What it does |
 |---|---|
 | `--url URL` | Your Audiobookshelf URL |
-| `--token TOKEN` | Your API token. Other programs on the machine can see it in the process list, and your shell may keep it in its history, so the prompt is safer |
+| `--token TOKEN` | Your Audiobookshelf API key. Other programs on the machine can see it in the process list, and your shell may keep it in its history, so the prompt is safer |
 | `--toolsets a,b` | Toolsets to use, as a comma-separated list. It replaces the defaults (`libraries,items,playback`): for example `libraries,items,playback,browse,chapters,metadata,covers`, or `all`. An empty value restores the defaults |
 | `--agents id,id` | Agents to add the server to, by ID. `none` adds it to no agent |
 | `--yes` | Never ask: use the flags, the saved settings and the defaults |
 
-Run `setup` again to change the token, to add an agent you installed since, or to move agents that use npx to a new version.
+Run `setup` again to change the API key, to add an agent you installed since, or to move agents that use npx to a new version.
+
+## Get an API key
+
+API keys need Audiobookshelf 2.26 or newer. The server works with Audiobookshelf 3; it was tested with 2.29.0 and 3.0.1.
+
+In Audiobookshelf, an admin opens Settings → **API Keys**, adds a key and picks the user it acts for. The key has that user's permissions, and Audiobookshelf shows it only once. A key with an expiry date stops working on that date.
+
+**Upgrading to Audiobookshelf 3?** It removed the per-user **API Token** (Settings → Users) that earlier versions of this README told you to use, so every call fails with a 401. Create an API key before or after the upgrade, then run `setup` again. API keys made in 2.26 or later keep working.
 
 ## Updating
 
@@ -110,12 +118,12 @@ At most once a day, `audiobookshelf-mcp version`, `setup` and the running server
 
 If `XDG_CONFIG_HOME` points somewhere other than `~/.config`, apps started outside your shell, such as Claude Desktop or Cursor, may not see it and will look in `~/.config` instead. `setup` warns you when that is the case.
 
-Environment variables override the file. Re-run `setup` to change the token or the Gemini key.
+Environment variables override the file. Re-run `setup` to change either key.
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
 | `AUDIOBOOKSHELF_URL` | Unless saved by `setup` | — | Your Audiobookshelf server URL |
-| `AUDIOBOOKSHELF_TOKEN` | Unless saved by `setup` | — | API token from Settings → Users |
+| `AUDIOBOOKSHELF_TOKEN` | Unless saved by `setup` | — | Audiobookshelf API key, from Settings → API Keys |
 | `AUDIOBOOKSHELF_TOOLSETS` | No | `libraries,items,playback` | Comma-separated toolsets to enable: `libraries`, `items`, `playback`, `browse`, `chapters`, `metadata`, `covers`. Use `all` to enable everything, including the `chapters`, `metadata` and `covers` write tools. |
 | `AUDIOBOOKSHELF_MCP_GEMINI_API_KEY` | No | — | Google Gemini API key that pays for made covers. Without one, `generate_covers` and `clean_cover` are not offered. `GEMINI_API_KEY` is never read. |
 | `AUDIOBOOKSHELF_MCP_FFMPEG` | No | — | Path to ffmpeg, for `detect_chapter_breaks`, when it isn't on the `PATH` or in `/opt/homebrew/bin`, `/usr/local/bin` or `/usr/bin` |
@@ -216,9 +224,9 @@ Download the `.mcpb` bundle for your platform, open it, and Claude Desktop will 
 
 > The `.mcpb` format is currently only supported by Claude Desktop; other clients use `setup` or the steps below. If your organisation blocks extensions, use `setup` instead.
 
-### 1. Get your API token
+### 1. Get an API key
 
-Audiobookshelf → Settings → Users → your user → **API Token**
+See [Get an API key](#get-an-api-key).
 
 ### 2. Install the binary
 
@@ -326,13 +334,13 @@ Add to `~/.config/opencode/config.json`:
 
 ## Security
 
-The default toolsets are **read-only**. Three opt-in toolsets write, and all need an API token whose user has the **Update** permission in Audiobookshelf; `set_cover` also needs the **Upload** permission. None needs admin.
+The default toolsets are **read-only**. Three opt-in toolsets write, and all need an API key whose user has the **Update** permission in Audiobookshelf; `set_cover` also needs the **Upload** permission. None needs admin.
 
 - `chapters`: `set_chapters` and `rename_chapters` replace a book's chapters. They are annotated as destructive so MCP clients ask before running them, and return the previous chapters so a change can be undone when those old chapters were valid. `detect_chapter_breaks` only reads: ffmpeg gets the audio from a proxy on `127.0.0.1`, which lives for one call, answers only at a random path, and adds the token itself, so the token is never on a command line.
 - `metadata`: `add_genres`, `remove_genres`, `add_tags` and `remove_tags` add and remove genres and tags, and `update_items` sets title, language, subtitle, description, series, authors, narrators, publisher and published year. The remove tools and `update_items` are annotated as destructive. Every write can be undone, except what the text checks below refuse: the list tools by calling the opposite tool with each book's `added` or `removed` values, `update_items` by passing the `previous` values it returns. If a write fails, the tool reads the books again and says whether none was saved; if some were, the error gives their previous values. Audiobookshelf can limit what a user sees by tag, so `add_tags` and `remove_tags` can change what a restricted user, such as a kids account, can see. Their descriptions tell the model to ask whether a tag controls access before changing it.
 - `covers`: `search_covers` only reads, but it downloads the candidate images itself, from addresses the cover source chose or the assistant found on the web. A download carries no Audiobookshelf token or other credentials, takes at most 15 seconds, follows at most 3 redirects (to `http` or `https` addresses only), accepts only a JPEG, PNG, WebP or GIF of at most 2 MiB, and is never written to disk. It refuses to connect into your own network, as far as this machine can tell. Refused, redirects included, are an address of this machine (and its IPv6 network), a private, link-local or multicast address (such as your router or a cloud metadata address), an IPv4 address written another way (such as `127.1`), and a name that resolves to any of these; the candidate then says it "points into a local network". Your public address can't be told apart from any other, so a service your router forwards to the internet stays reachable, as it is from anywhere. Only the proxy you set in `HTTP_PROXY` or `HTTPS_PROXY` may be on your network. What goes through it is checked as far as this machine can: the proxy looks names up itself and may get another answer. `set_cover` replaces a book's cover with the image at a web address. That is final, because Audiobookshelf deletes the old cover file, so it is annotated as destructive and tells the assistant to show you the old and new covers side by side and get your yes first. With a Gemini API key, `generate_covers` and `clean_cover` send data to Google. Google receives the book's title, or the other title text the assistant gives for a cover, its author and genres, the style and premise the assistant writes, and, for a series or a cleaning, a reference image or the current cover. A cleaning sends no title, author or genres, only the current cover and what to change. A cover costs about $0.16 with Nano Banana Pro and about $0.07 with Nano Banana 2.1. The tool text tells the assistant to say the count and cost and to get your yes before each call. The key goes only in the `x-goog-api-key` header to Google. It never goes in a URL, an error, a result or the output of `setup`, and never into an agent's config. Made images stay in memory.
 
-`all` includes every write tool; list toolsets explicitly to stay read-only. No tool deletes items, controls playback, or manages users. The API token and the Gemini key come from the settings file (readable only by you) or an environment variable, and are never logged or exposed.
+`all` includes every write tool; list toolsets explicitly to stay read-only. No tool deletes items, controls playback, or manages users. The Audiobookshelf API key and the Gemini key come from the settings file (readable only by you) or an environment variable, and are never logged or exposed.
 
 Every call is checked against the tool's input schema before it runs. An unknown argument, a wrong type, or a value out of range is refused with an error that names it, so a misspelled filter or an extra field is never silently ignored.
 

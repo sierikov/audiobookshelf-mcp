@@ -238,7 +238,7 @@ func (s *session) askURL(flag, def string) (string, error) {
 	return v, nil
 }
 
-// askToken returns the API token: the flag, else the hidden answer to the
+// askToken returns the Audiobookshelf API key: the flag, else the hidden answer to the
 // prompt, else def. A --yes run never prompts. The token is never printed.
 func (s *session) askToken(flag, def string) (string, error) {
 	v := flag
@@ -252,14 +252,14 @@ func (s *session) askToken(flag, def string) (string, error) {
 		v = def
 	}
 	if v == "" {
-		return "", errors.New("an API token is required")
+		return "", errors.New("an Audiobookshelf API key is required")
 	}
 	return v, nil
 }
 
 // readToken prompts for the token and reads it hidden.
 func (s *session) readToken(haveSaved bool) (string, error) {
-	prompt := "API token (Settings → Users → your user → API Token)"
+	prompt := "Audiobookshelf API key (Settings → API Keys)"
 	if haveSaved {
 		prompt += ", Enter keeps the saved one"
 	}

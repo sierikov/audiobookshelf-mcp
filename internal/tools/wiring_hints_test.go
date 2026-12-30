@@ -27,8 +27,9 @@ func TestHintsSuite(t *testing.T) {
 }
 
 const (
-	tokenHint = "The Audiobookshelf token was refused; run audiobookshelf-mcp setup to set a new one."
-	permHint  = "The Audiobookshelf user lacks a permission this needs (such as Update, Upload or Delete); " +
+	tokenHint = "Audiobookshelf refused the API key. Audiobookshelf 3 no longer takes the old per-user API token: " +
+		"an admin can create an API key under Settings → API Keys; then run audiobookshelf-mcp setup to save it."
+	permHint = "The Audiobookshelf user lacks a permission this needs (such as Update, Upload or Delete); " +
 		"an admin can grant it under Settings → Users."
 )
 
@@ -102,6 +103,6 @@ func TestRedirectedWriteFailsAndIsNotFollowed(t *testing.T) {
 	assert.Contains(t, text, "Audiobookshelf answered with a redirect to "+target.URL+
 		"; set the server URL to that address (for example its https URL) by running audiobookshelf-mcp setup")
 	assert.NotContains(t, text, "secret=1", "only the scheme and host are named")
-	assert.NotContains(t, text, "token was refused", "a redirect gets no 401 hint")
+	assert.NotContains(t, text, "refused the API key", "a redirect gets no 401 hint")
 	assert.Zero(t, targetRequests.Load())
 }

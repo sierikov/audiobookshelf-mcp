@@ -36,7 +36,7 @@ const (
 type Config struct {
 	// URL is the base URL of the Audiobookshelf server.
 	URL string `json:"url"`
-	// Token is the Audiobookshelf API token.
+	// Token is the Audiobookshelf API key.
 	Token string `json:"token"`
 	// Toolsets names the toolsets to enable. Empty means the defaults.
 	Toolsets []string `json:"toolsets,omitempty"`

@@ -67,7 +67,7 @@
           "name": "AUDIOBOOKSHELF_TOKEN",
           "isRequired": false,
           "isSecret": true,
-          "description": "API token; not needed after running setup"
+          "description": "Audiobookshelf API key; not needed after running setup"
         },
         {
           "name": "AUDIOBOOKSHELF_TOOLSETS",

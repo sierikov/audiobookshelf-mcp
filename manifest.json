@@ -70,8 +70,8 @@
     },
     "audiobookshelf_token": {
       "type": "string",
-      "title": "API Token",
-      "description": "API token from Audiobookshelf Settings → API Keys",
+      "title": "Audiobookshelf API Key",
+      "description": "API key from Audiobookshelf Settings → API Keys (an admin creates it)",
       "required": true,
       "sensitive": true
     },

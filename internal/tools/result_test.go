@@ -120,8 +120,7 @@ func TestFailure_HintsForARefusedToken(t *testing.T) {
 	result, callErr := failure(t.Context(), "failed to get item: ", err)
 
 	require.NoError(t, callErr)
-	assertToolError(t, "failed to get item: item li_1: ABS API 401: Unauthorized\n"+
-		"The Audiobookshelf token was refused; run audiobookshelf-mcp setup to set a new one.", result)
+	assertToolError(t, "failed to get item: item li_1: ABS API 401: Unauthorized\n"+tokenHint, result)
 }
 
 func TestFailure_HintsForAMissingPermission(t *testing.T) {
@@ -141,7 +140,7 @@ func TestFailure_HintGoesOnItsOwnLine(t *testing.T) {
 
 	result, _ := failure(t.Context(), "failed: ", err)
 
-	assertToolError(t, "failed: ABS API 401: unauthorized\nThe Audiobookshelf token was refused; run audiobookshelf-mcp setup to set a new one.", result)
+	assertToolError(t, "failed: ABS API 401: unauthorized\n"+tokenHint, result)
 }
 
 // allTools is a context in which the server has every tool that gives ids.
